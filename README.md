@@ -1,5 +1,10 @@
 # What is this project
-This project is my attempt at oxidizing (from the rustacean vernacular) the ss_helicity.py script. The old script was not great at handeling errors, and I wanted to fix that, as well as maybe increase the speed and quality of the code. I have done some benchmarking and it looks like we have the following data:
+The function of this script is to take a .psf topology file and a .dcd trajectory file, and generate files with information about the percent of residues adopting a particular secondary structure at any given time.
+
+## Why make this?
+This script already exists in python, but was old and had some issues with error handling and some of the flags did not work.
+
+This project is my attempt at oxidizing (from the rustacean vernacular) the ss_helicity.py script. As a consequence, the script is faster as well. I have done some benchmarking and it looks like we have the following data:
 
 On a GPU:
 |                            | Old Python Script | New Rust Script |
