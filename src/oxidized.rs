@@ -13,6 +13,7 @@ use std::process::Command;
 use std::process::Stdio;
 use crate::paths::paths::DSSP_PATH;
 use crate::paths::paths::CATDCD_PATH;
+use crate::paths::paths::STRIDE_PATH;
 
 // Useful global constants for this script
 pub mod oxidized_consts {
@@ -207,9 +208,15 @@ pub fn dump_frames(psf_path: &String, dcd_path: &String, mode: &String, nframes:
 
         if mode == "stride" {
             if !Path::new(&format!("stride/snapshot_{}.dat", i)).exists() {
-                Command::new("stide")
-                    .args(["-o", &format!("edited/snapshot_{}_edit.pdb", i), ">", &format!("stride/snapshot_{}.dat", i)])
+                let input = format!("edited/snapshot_{}_edit.pdb", i);
+                let output = format!("stride/snapshot_{}.dat", i);
+                let file = File::create(&output).expect("failed to create output");
+                let status = Command::new(STRIDE_PATH)
+                    .arg("-o")
+                    .arg(&input)
+                    .stdout(Stdio::from(file))
                     .status().expect("command failed");
+                assert!(status.success());
             } else {
                 println!("> Skipping STRIDE for frame {}", i);
             }

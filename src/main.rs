@@ -16,30 +16,29 @@ struct Args {
     #[arg(long, help = "Trajectory file (.dcd)")]
     dcd: String,
 
-    /// mode
-    #[arg(long, help = "The mode to run this script in, either Stride or DSSP. Case does not matter")]
-    mode: String,
-
     /// Number of frames in the dcd
     #[arg(long, help = "The number of frames which the script will analyze")]
     nframes: u64,
 
-    /// boolean for editing the caps
-    #[arg(long, help = "Pass y(es) to edit the capping residues, n(o) to keep pdbs exactly the same")]
-    edit: String,
-
-
     /// number of residues in the peptide
-    #[arg(long, help = "Optional agument specifying the residue count. Defaults to the nres in the psf")]
+    #[arg(long, help = "Optional arg specifying the residue count. Defaults to the nres in the psf")]
     nres: Option<u32>,
 
+    /// mode
+    #[arg(long, help = "Optional arg: Type of ss identification, either Stride or DSSP. Case insensitive. Defaults to 'dssp'")]
+    mode: Option<String>,
+
+    /// boolean for editing the caps
+    #[arg(long, help = "Optional arg: Pass y(es) to edit the capping residues, n(o) to keep pdbs exactly the same. Defaults to 'y'")]
+    edit: Option<String>,
+
     /// Optional dt
-    #[arg(long, help = "Optional argument specifying the timestep in picoseconds. Defaults to 10 ps")]
+    #[arg(long, help = "Optional arg specifying the timestep in picoseconds. Defaults to 10 ps")]
     dt: Option<f32>,
 
     /// Optional dump
-    #[arg(short, long, help = "Optional argument specifying whether to run dump_frames. Defaults to yes (yes will take much longer)")]
-    dump: Option<bool>,
+    #[arg(short, long, help = "Optional arg: Pass y(es) to run dump_frames. Defaults to 'y'")]
+    dump: Option<String>,
 }
 
 // seperate structure for after cleaning argument data
@@ -95,7 +94,7 @@ fn clean_args (args: &Args, nres: &u32) -> CleanArgs {
     let mut clean_args = CleanArgs {
         psf_path: args.psf.to_string(),
         dcd_path: args.dcd.to_string(),
-        mode: args.mode.to_lowercase(),
+        mode: "".to_string(),
         nframes: args.nframes,
         nres: 0,
         edit: false,
@@ -103,32 +102,39 @@ fn clean_args (args: &Args, nres: &u32) -> CleanArgs {
         dump: true,
     };
 
-    // Unwrap nres
+    // Unwrap optional args
+    match args.mode.as_deref() {
+        Option::Some(x) => {
+            clean_args.mode = x.to_lowercase();
+            // check to make sure mode is either "dssp" or "stride"
+            if clean_args.mode != "dssp" && clean_args.mode != "stride" {
+                panic!("Error: mode must be either 'dssp' or 'stride'");
+            }
+        }
+        Option::None    => {clean_args.mode = "dssp".to_string();}
+    }
     match args.nres {
         Option::Some(x) => {clean_args.nres = x;}    // sets nres to what the user specifies
         Option::None    => {clean_args.nres = *nres;} // defaults nres to # of res in psf file
+    }
+    match args.edit.as_deref() {
+        Option::Some(x) => {clean_args.edit = x.to_lowercase() == "yes" || x.to_lowercase() == "y";}
+        Option::None    => {clean_args.edit = true;}
     }
     match args.dt {
         Option::Some(x) => {clean_args.dt = x as f32;}   // sets dt to what the user specifies
         Option::None    => {clean_args.dt = 10.0 as f32;}  // defaults the dt to 10 picoseconds
     }
-    match args.dump {
-        Option::Some(x) => {clean_args.dump = x;}   // sets dt to what the user specifies
-        Option::None    => {clean_args.dump = true;}  // defaults the dt to 10 picoseconds
+    match args.dump.as_deref() {
+        Option::Some(x) => {clean_args.dump = x.to_lowercase() == "yes" || x.to_lowercase() == "y";}   
+        Option::None    => {clean_args.dump = true;}  // defaults rewriting the whole stride or dssp folders 
     }
 
-    // Convert edit to bool
-    clean_args.edit = args.edit.to_lowercase() == "yes" || args.edit.to_lowercase() == "y";
-
-    // decrease nres by 2 if we are editing
+    // decrease nres by 2 if we are editing. This was in the originial python script
     if !clean_args.edit {
         clean_args.nres -= 2;
     }
 
-    // check to make sure mode is either "dssp" or "stride"
-    if clean_args.mode != "dssp" && clean_args.mode != "stride" {
-        panic!("Error: mode must be either 'dssp' or 'stride'");
-    }
 
     clean_args
 }

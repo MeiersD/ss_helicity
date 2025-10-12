@@ -71,10 +71,10 @@ pub fn write_results(mode: &String, nframes: &u64, nres: &u32, dt: &f32) {
         for i in 1..(nframes+1) {
             let ss_count : [u64; 5] = get_ss_number_dssp(&format!("dssp/snapshot_{}.dat", i));
             writeln!(writer_b, "{:>10}       {}", (i as f32)*dt, (ss_count[0] as f32)*(100.0/(*nres as f32))).expect("failed to write B");
-            writeln!(writer_e, "{:>10}       {}", (i as f32)*dt, (ss_count[0] as f32)*(100.0/(*nres as f32))).expect("failed to write E");
-            writeln!(writer_h, "{:>10}       {}", (i as f32)*dt, (ss_count[0] as f32)*(100.0/(*nres as f32))).expect("failed to write H");
-            writeln!(writer_g, "{:>10}       {}", (i as f32)*dt, (ss_count[0] as f32)*(100.0/(*nres as f32))).expect("failed to write G");
-            writeln!(writer_i, "{:>10}       {}", (i as f32)*dt, (ss_count[0] as f32)*(100.0/(*nres as f32))).expect("failed to write I");
+            writeln!(writer_e, "{:>10}       {}", (i as f32)*dt, (ss_count[1] as f32)*(100.0/(*nres as f32))).expect("failed to write E");
+            writeln!(writer_h, "{:>10}       {}", (i as f32)*dt, (ss_count[2] as f32)*(100.0/(*nres as f32))).expect("failed to write H");
+            writeln!(writer_g, "{:>10}       {}", (i as f32)*dt, (ss_count[3] as f32)*(100.0/(*nres as f32))).expect("failed to write G");
+            writeln!(writer_i, "{:>10}       {}", (i as f32)*dt, (ss_count[4] as f32)*(100.0/(*nres as f32))).expect("failed to write I");
             writeln!(writer_b_total, "{:>10}       {}", (i as f32)*dt, ((ss_count[0] + ss_count[1]) as f32)*(100.0/(*nres as f32))).expect("failed to write B total");
             writeln!(writer_total, "{:>10}       {}", (i as f32)*dt, ((ss_count[2] + ss_count[3] + ss_count[4]) as f32)*(100.0/(*nres as f32))).expect("failed to write total");
         }
