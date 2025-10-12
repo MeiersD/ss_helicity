@@ -3,7 +3,7 @@ use std::time::Instant;
 use clap::Parser;
 use ss_helicity::oxidized::dump_frames;
 use ss_helicity::protein::Protein;
-use ss_helicity::controller::write_results;
+use ss_helicity::write_results::write_results;
 
 #[derive(Parser, Debug, Clone)]
 #[command(version, about, long_about = None)]
