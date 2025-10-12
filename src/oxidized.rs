@@ -181,6 +181,9 @@ pub fn dump_frames(psf_path: &String, dcd_path: &String, mode: &String, nframes:
     if !Path::new("./stride").exists(){fs::create_dir_all("stride").expect("could not create frames dir");}
     if !Path::new("./dssp").exists(){fs::create_dir_all("dssp").expect("could not create frames dir");}
 
+    // error handling for the .dcd file
+    if !Path::new(&format!("{}", dcd_path)).exists() {panic!("Your dcd file does not exist. did you remember to get your file path correct?")}
+
     // loop over each frame in the dcd file
     for i in 1..(nframes+1) {
         println!("Doing frame {} ...", i);
@@ -203,12 +206,26 @@ pub fn dump_frames(psf_path: &String, dcd_path: &String, mode: &String, nframes:
                 .args(&["-i", "/^.\\{16\\} /! s/^\\(.\\{12\\}\\) /\\1/", &format!("edited/snapshot_{}_edit.pdb", i)])
                 .status().expect("command failed");
         } else {
-            println!("> Skipping EDIT for frame {}", i);
+            // if we do not edit the capping atoms, we still have to do the annoying sed command as
+            // mentioned above. this was not done in the original python script, and my testing has
+            // led me to believe it was broken there. These sed commands should fix it.
+            Command::new("sed")
+                .args(&["-r", "-i", "-e", "s/^(.{14}) (.)/\\1\\2 /", &format!("frames/snapshot_{}.pdb", i), ])
+                .status().expect("sed failed");
+
+            Command::new("sed")
+                .args(&["-r", "-i", "-e", "s/^(.{13}) (.)/\\1\\2 /", "-e", "s/^(.{14}) (.)/\\1\\2 /", &format!("frames/snapshot_{}.pdb", i), ])
+                .status().expect("sed failed");
         }
 
         if mode == "stride" {
+            let input: String;
+            if *edit {
+                input = format!("edited/snapshot_{}_edit.pdb", i);
+            } else {
+                input = format!("frames/snapshot_{}.pdb", i);
+            }
             if !Path::new(&format!("stride/snapshot_{}.dat", i)).exists() {
-                let input = format!("edited/snapshot_{}_edit.pdb", i);
                 let output = format!("stride/snapshot_{}.dat", i);
                 let file = File::create(&output).expect("failed to create output");
                 let status = Command::new(STRIDE_PATH)
@@ -235,10 +252,13 @@ pub fn dump_frames(psf_path: &String, dcd_path: &String, mode: &String, nframes:
                 println!("> Skipping DSSP for frame {}", i);
             }
         } 
-
         // remove the unedited and edited pdb files to save space
-        fs::remove_file(&format!("frames/snapshot_{}.pdb", i)).expect("Failed to remove file");
-        fs::remove_file(&format!("edited/snapshot_{}_edit.pdb", i)).expect("Failed to remove file");
+        if Path::new(&format!("frames/snapshot_{}.pdb", i)).exists() {
+           // fs::remove_file(&format!("frames/snapshot_{}.pdb", i)).expect("Failed to remove file");
+        }
+        if Path::new(&format!("edited/snapshot_{}_edit.pdb", i)).exists() {
+            fs::remove_file(&format!("edited/snapshot_{}_edit.pdb", i)).expect("Failed to remove file");
+        }
     }
 }
 
