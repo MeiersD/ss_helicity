@@ -9,15 +9,15 @@ use ss_helicity::write_results::write_results;
 #[command(version, about, long_about = None)]
 struct Args {
     /// Path of the psf file
-    #[arg(long, help = "Topology file in XPLOR format (.psf)")]
+    #[arg(short, long, help = "Topology file in XPLOR format (.psf)")]
     psf: String,
 
     /// Path of the dcd file
-    #[arg(long, help = "Trajectory file (.dcd)")]
+    #[arg(short, long, help = "Trajectory file (.dcd)")]
     dcd: String,
 
     /// Number of frames in the dcd
-    #[arg(long, help = "The number of frames which the script will analyze")]
+    #[arg(short, long, help = "The number of frames which the script will analyze")]
     nframes: u64,
 
     /// number of residues in the peptide
@@ -37,7 +37,7 @@ struct Args {
     dt: Option<f32>,
 
     /// Optional dump
-    #[arg(short, long, help = "Optional arg: Pass y(es) to run dump_frames. Defaults to 'y'")]
+    #[arg(long, help = "Optional arg: Pass y(es) to run dump_frames. Defaults to 'y'")]
     dump: Option<String>,
 }
 
