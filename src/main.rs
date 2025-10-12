@@ -34,8 +34,12 @@ struct Args {
     nres: Option<u32>,
 
     /// Optional dt
-    #[arg(short, long, help = "Optional argument specifying the timestep in picoseconds. Defaults to 10 ps")]
+    #[arg(long, help = "Optional argument specifying the timestep in picoseconds. Defaults to 10 ps")]
     dt: Option<f32>,
+
+    /// Optional dump
+    #[arg(short, long, help = "Optional argument specifying whether to run dump_frames. Defaults to yes (yes will take much longer)")]
+    dump: Option<bool>,
 }
 
 // seperate structure for after cleaning argument data
@@ -46,13 +50,13 @@ pub struct CleanArgs {
     nframes: u64,
     nres: u32,
     edit: bool,
-    dt: f32
+    dt: f32,
+    dump: bool,
 }
 
 fn main() {
     // Start timer
     let start = Instant::now();
-    let elapsed = start.elapsed();
 
     // This function sets up args as a struct with properties equal to the flags. 
     // (e.g. if --psf "my/psf/path.psf" then ars.psf = "my/psf/path.psf")
@@ -73,13 +77,16 @@ fn main() {
     let clean_args : CleanArgs = clean_args(&args, protein.nres()); 
 
 /*##########################################*/
-//# Dump frames (uncomment this if you want)
-    dump_frames(&clean_args.psf_path, &clean_args.dcd_path, &clean_args.mode, &clean_args.nframes, &clean_args.nres, &clean_args.edit, &protein.nterm_atoms(), &protein.cterm_atoms(), &protein.cterm_hydrogens(), &(*protein.starting_resn() as i32));
+//# Dump frames (uncomment this if you want. I would reccommend just using the --dump flag, though)
+    if clean_args.dump {
+        dump_frames(&clean_args.psf_path, &clean_args.dcd_path, &clean_args.mode, &clean_args.nframes, &clean_args.nres, &clean_args.edit, &protein.nterm_atoms(), &protein.cterm_atoms(), &protein.cterm_hydrogens(), &(*protein.starting_resn() as i32));
+    }
 /*##########################################*/
     
     // depending on mode, writes results to ./results/
     write_results(&clean_args.mode, &clean_args.nframes, &clean_args.nres, &clean_args.dt);
 
+    let elapsed = start.elapsed();
     println!("Elapsed: {:.6} s", elapsed.as_secs_f64());
 }
 
@@ -92,7 +99,8 @@ fn clean_args (args: &Args, nres: &u32) -> CleanArgs {
         nframes: args.nframes,
         nres: 0,
         edit: false,
-        dt: 0.0
+        dt: 0.0,
+        dump: true,
     };
 
     // Unwrap nres
@@ -100,15 +108,17 @@ fn clean_args (args: &Args, nres: &u32) -> CleanArgs {
         Option::Some(x) => {clean_args.nres = x;}    // sets nres to what the user specifies
         Option::None    => {clean_args.nres = *nres;} // defaults nres to # of res in psf file
     }
-
-    // Convert edit to bool
-    clean_args.edit = args.edit.to_lowercase() == "yes" || args.edit.to_lowercase() == "y";
-
-    // Unwrap dt
     match args.dt {
         Option::Some(x) => {clean_args.dt = x as f32;}   // sets dt to what the user specifies
         Option::None    => {clean_args.dt = 10.0 as f32;}  // defaults the dt to 10 picoseconds
     }
+    match args.dump {
+        Option::Some(x) => {clean_args.dump = x;}   // sets dt to what the user specifies
+        Option::None    => {clean_args.dump = true;}  // defaults the dt to 10 picoseconds
+    }
+
+    // Convert edit to bool
+    clean_args.edit = args.edit.to_lowercase() == "yes" || args.edit.to_lowercase() == "y";
 
     // decrease nres by 2 if we are editing
     if !clean_args.edit {

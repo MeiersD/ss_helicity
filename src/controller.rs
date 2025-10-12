@@ -4,6 +4,7 @@ use std::fs;
 use std::fs::File;
 use std::io::{BufWriter, Write};
 
+// once all of the frames are available, this writes the results/ folder
 pub fn write_results(mode: &String, nframes: &u64, nres: &u32, dt: &f32) {
 
     /*##########################################*/
@@ -33,6 +34,7 @@ pub fn write_results(mode: &String, nframes: &u64, nres: &u32, dt: &f32) {
     /*####################################################*/
     //#
     /*# COMMENT OUT THE TYPES OF SS WHICH YOU DO NOT NEED*/
+    //# meiers note: i would not reccommend doing this, this part of the script takes only a few minutes to run
     //#
     /*####################################################*/
      
@@ -64,17 +66,17 @@ pub fn write_results(mode: &String, nframes: &u64, nres: &u32, dt: &f32) {
         };
         writeln!(writer_total, "# TIME       ALLHELIX").expect("failed to write the header");
 
-        // this loop has the greatest time complexity of the entire script.
+        // this loop actually does not take that long to run.
         println!("Compiling DSSP outputs...");
         for i in 1..(nframes+1) {
             let ss_count : [u64; 5] = get_ss_number_dssp(&format!("dssp/snapshot_{}.dat", i));
-            writeln!(writer_b, "{:>10}", ss_count[0]).expect("failed to write B");
-            writeln!(writer_e, "{:>10}", ss_count[1]).expect("failed to write E");
-            writeln!(writer_h, "{:>10}", ss_count[2]).expect("failed to write H");
-            writeln!(writer_g, "{:>10}", ss_count[3]).expect("failed to write G");
-            writeln!(writer_i, "{:>10}", ss_count[4]).expect("failed to write I");
-            writeln!(writer_b_total, "{:>10}", ss_count[0] + ss_count[1]).expect("failed to write B total");
-            writeln!(writer_total, "{:>10}", ss_count[2] + ss_count[3] + ss_count[4]).expect("failed to write total");
+            writeln!(writer_b, "{:>10}       {}", (i as f32)*dt, (ss_count[0] as f32)*(100.0/(*nres as f32))).expect("failed to write B");
+            writeln!(writer_e, "{:>10}       {}", (i as f32)*dt, (ss_count[0] as f32)*(100.0/(*nres as f32))).expect("failed to write E");
+            writeln!(writer_h, "{:>10}       {}", (i as f32)*dt, (ss_count[0] as f32)*(100.0/(*nres as f32))).expect("failed to write H");
+            writeln!(writer_g, "{:>10}       {}", (i as f32)*dt, (ss_count[0] as f32)*(100.0/(*nres as f32))).expect("failed to write G");
+            writeln!(writer_i, "{:>10}       {}", (i as f32)*dt, (ss_count[0] as f32)*(100.0/(*nres as f32))).expect("failed to write I");
+            writeln!(writer_b_total, "{:>10}       {}", (i as f32)*dt, ((ss_count[0] + ss_count[1]) as f32)*(100.0/(*nres as f32))).expect("failed to write B total");
+            writeln!(writer_total, "{:>10}       {}", (i as f32)*dt, ((ss_count[2] + ss_count[3] + ss_count[4]) as f32)*(100.0/(*nres as f32))).expect("failed to write total");
         }
 
     } else if mode == "stride" {

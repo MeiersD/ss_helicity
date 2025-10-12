@@ -269,16 +269,19 @@ pub(crate) fn get_ss_number_dssp(file_path: &String) -> [u64; 5] {
         Err(e) => panic!("Failed to open pdb {}. Your error is: {}\n Enjoy!", file_path, e)
     };
     let mut ss_count: [u64; oxidized_consts::DSSP_NUM_WRITERS] = [0; oxidized_consts::DSSP_NUM_WRITERS];
+    let mut flag: bool = false; //switched to true once # RESIDUE are seen
 
     for line_result in reader.lines() {
         match line_result {
             Ok(line) => {
                 let mut parts = line.split_whitespace();
-                if parts.next() == Some("#") && parts.next() == Some("RESIDUE") {
+                if flag {
                     let ssline: String = line.chars().skip(16).take(2).collect();
                     for (index, ss_type) in oxidized_consts::DSSP_SS_TYPES.iter().copied().enumerate(){
                         if ss_type == ssline.trim() {ss_count[index] += 1;}
                     }
+                } else if parts.next() == Some("#") && parts.next() == Some("RESIDUE") {
+                    flag = true;
                 }
             }
             Err(e) => {panic!("In get_ss_number_dssp, I am trying to read a new line but failing for some reason\n error: {}\n", e)}
