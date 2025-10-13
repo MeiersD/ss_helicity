@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use std::path::Path;
 use std::fs;
 use std::fs::File;
-use std::io::{BufWriter, Write};
+use std::io::{Write};
 use crate::per_res::per_res;
 
 // once all of the frames are available, this writes the results/ folder
