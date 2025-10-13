@@ -11,9 +11,6 @@ use std::io::{BufReader, BufRead, BufWriter, Write};
 use std::path::Path;
 use std::process::Command;
 use std::process::Stdio;
-use crate::paths::paths::DSSP_PATH;
-use crate::paths::paths::CATDCD_PATH;
-use crate::paths::paths::STRIDE_PATH;
 
 // Useful global constants for this script
 pub mod oxidized_consts {
@@ -170,7 +167,7 @@ fn write_atom_line<W: Write>(writer: &mut W, pdb_line: &PdbLine) -> String {
 }
 
 // Main function to dump frames from the dcd file, edit them if needed, and run stride/dssp on them
-pub fn dump_frames(psf_path: &String, dcd_path: &String, mode: &String, nframes: &u64, nres: &u32, edit: &bool, nterm_atoms: &Vec<String>, cterm_atoms: &Vec<String>, cterm_hydrogens: &Vec<String>, starting_resn: &i32) {
+pub fn dump_frames(psf_path: &String, dcd_path: &String, mode: &String, nframes: &u64, nres: &u32, edit: &bool, nterm_atoms: &Vec<String>, cterm_atoms: &Vec<String>, cterm_hydrogens: &Vec<String>, starting_resn: &i32, catdcd_path: &String, dssp_path: &String, stride_path: &String) {
 
     if Path::new("./frames").exists() { fs::remove_dir_all("./frames").expect("failed to remove ./frames"); }
     if Path::new("./edited").exists() && *edit { fs::remove_dir_all("./edited").expect("failed to remove ./edited"); }
@@ -189,7 +186,7 @@ pub fn dump_frames(psf_path: &String, dcd_path: &String, mode: &String, nframes:
         println!("Doing frame {} ...", i);
         if !Path::new(&format!("frames/snapshot_{}.pdb", i)).exists(){
             // use catdcd to extract the frame from the dcd file
-            Command::new(CATDCD_PATH)
+            Command::new(catdcd_path)
                 .args(&["-o", &format!("frames/snapshot_{}.pdb", i), "-otype", "pdb", "-s", psf_path, "-stype", "psf", "-first", &i.to_string(), "-last", &i.to_string(), dcd_path])
                 .stdout(Stdio::null())   // like 1>/dev/null
                 .status().expect("command failed");
@@ -228,7 +225,7 @@ pub fn dump_frames(psf_path: &String, dcd_path: &String, mode: &String, nframes:
             if !Path::new(&format!("stride/snapshot_{}.dat", i)).exists() {
                 let output = format!("stride/snapshot_{}.dat", i);
                 let file = File::create(&output).expect("failed to create output");
-                let status = Command::new(STRIDE_PATH)
+                let status = Command::new(stride_path)
                     .arg("-o")
                     .arg(&input)
                     .stdout(Stdio::from(file))
@@ -240,11 +237,11 @@ pub fn dump_frames(psf_path: &String, dcd_path: &String, mode: &String, nframes:
         } else if mode == "dssp" {
             if !Path::new(&format!("dssp/snapshot_{}.dat", i)).exists() {
                 if *edit {
-                    Command::new(DSSP_PATH)
+                    Command::new(dssp_path)
                         .args(["-i", &format!("edited/snapshot_{}_edit.pdb", i), "-o", &format!("dssp/snapshot_{}.dat", i)])
                         .status().expect("command failed");
                 } else {
-                    Command::new(DSSP_PATH)
+                    Command::new(dssp_path)
                         .args(["-i", &format!("frames/snapshot_{}.pdb", i), "-o", &format!("dssp/snapshot_{}.dat", i)])
                         .status().expect("command failed");
                 }

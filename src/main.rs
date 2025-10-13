@@ -4,6 +4,9 @@ use clap::Parser;
 use ss_helicity::oxidized::dump_frames;
 use ss_helicity::protein::Protein;
 use ss_helicity::write_results::write_results;
+use ss_helicity::paths::paths::DSSP_PATH;
+use ss_helicity::paths::paths::CATDCD_PATH;
+use ss_helicity::paths::paths::STRIDE_PATH;
 
 #[derive(Parser, Debug, Clone)]
 #[command(version, about, long_about = None)]
@@ -39,6 +42,18 @@ struct Args {
     /// Optional dump
     #[arg(long, help = "Optional arg: Pass y(es) to run dump_frames. Defaults to 'y'")]
     dump: Option<String>,
+
+    /// Optional CATDCD PATH
+    #[arg(long, help = "Optional arg: path to your catdcd binary. THIS IS NOT OPTIONAL WHEN NOT ON ARC! Defaults to the shared cluster path. On you local machine, if catdcd is in your $PATH already, you can just use '--catdcd catdcd'")]
+    catdcd: Option<String>,
+
+    /// Optional DSSP PATH
+    #[arg(long, help = "Optional arg: path to your dssp binary. THIS IS NOT OPTIONAL WHEN NOT ON ARC! Defaults to the shared cluster path. On you local machine, if dssp is in your $PATH already, you can just use '--dssp dssp'")]
+    dssp: Option<String>,
+
+    /// Optional STRIDE PATH
+    #[arg(long, help = "Optional arg: path to your stride binary. THIS IS NOT OPTIONAL WHEN NOT ON ARC! Defaults to the shared cluster path. On you local machine, if stride is in your $PATH already, you can just use '--stride stride'")]
+    stride: Option<String>,
 }
 
 // seperate structure for after cleaning argument data
@@ -51,6 +66,9 @@ pub struct CleanArgs {
     edit: bool,
     dt: f32,
     dump: bool,
+    catdcd_path: String,
+    dssp_path: String,
+    stride_path: String,
 }
 
 fn main() {
@@ -78,7 +96,7 @@ fn main() {
 /*##########################################*/
 //# Dump frames (uncomment this if you want. I would reccommend just using the --dump flag, though)
     if clean_args.dump {
-        dump_frames(&clean_args.psf_path, &clean_args.dcd_path, &clean_args.mode, &clean_args.nframes, &clean_args.nres, &clean_args.edit, &protein.nterm_atoms(), &protein.cterm_atoms(), &protein.cterm_hydrogens(), &(*protein.starting_resn() as i32));
+        dump_frames(&clean_args.psf_path, &clean_args.dcd_path, &clean_args.mode, &clean_args.nframes, &clean_args.nres, &clean_args.edit, &protein.nterm_atoms(), &protein.cterm_atoms(), &protein.cterm_hydrogens(), &(*protein.starting_resn() as i32), &clean_args.catdcd_path, &clean_args.dssp_path, &clean_args.stride_path);
     }
 /*##########################################*/
     
@@ -100,6 +118,9 @@ fn clean_args (args: &Args, nres: &u32) -> CleanArgs {
         edit: false,
         dt: 0.0,
         dump: true,
+        catdcd_path: "".to_string(),
+        dssp_path: "".to_string(),
+        stride_path: "".to_string(),
     };
 
     // Unwrap optional args
@@ -129,6 +150,20 @@ fn clean_args (args: &Args, nres: &u32) -> CleanArgs {
         Option::Some(x) => {clean_args.dump = x.to_lowercase() == "yes" || x.to_lowercase() == "y";}   
         Option::None    => {clean_args.dump = true;}  // defaults rewriting the whole stride or dssp folders 
     }
+    match args.catdcd.as_deref() {
+        Option::Some(x) => {clean_args.catdcd_path = x.to_string();}   
+        Option::None    => {clean_args.catdcd_path = CATDCD_PATH.to_string();}  // defaults rewriting the whole stride or dssp folders 
+    }
+    match args.dssp.as_deref() {
+        Option::Some(x) => {clean_args.dssp_path = x.to_string();}   
+        Option::None    => {clean_args.dssp_path = DSSP_PATH.to_string();}  // defaults rewriting the whole stride or dssp folders 
+    }
+    match args.stride.as_deref() {
+        Option::Some(x) => {clean_args.stride_path = x.to_string();}   
+        Option::None    => {clean_args.stride_path = STRIDE_PATH.to_string();}  // defaults rewriting the whole stride or dssp folders 
+    }
+
+
 
     // decrease nres by 2 if we are editing. This was in the originial python script
     if !clean_args.edit {
