@@ -14,22 +14,11 @@ pub fn write_results(mode: &String, nframes: &u64, nres: &u32, dt: &f32) {
     if !Path::new("./results").exists() {fs::create_dir_all("results").expect("could not create frames dir")}
 
     // set up the writers shared by both dssp and stride
-    let mut writer_h = match File::create(&format!("results/{}_timeseries_H.dat", mode)) {
-        Ok(x)  => BufWriter::new(x),
-        Err(e) => panic!("Failed to open new dat file. Your error is: {}\n Enjoy!", e)
-    };
+    let mut writer_h = File::create(&format!("results/{}_timeseries_H.dat", mode)).unwrap();
+    let mut writer_g = File::create(&format!("results/{}_timeseries_G.dat", mode)).unwrap();
+    let mut writer_i = File::create(&format!("results/{}_timeseries_I.dat", mode)).unwrap();
     writeln!(writer_h, "# TIME         HELIX").expect("failed to write the header");
-
-    let mut writer_g = match File::create(&format!("results/{}_timeseries_G.dat", mode)) {
-        Ok(x)  => BufWriter::new(x),
-        Err(e) => panic!("Failed to open new dat file. Your error is: {}\n Enjoy!", e)
-    };
     writeln!(writer_g, "# TIME      310HELIX").expect("failed to write the header");
-
-    let mut writer_i = match File::create(&format!("results/{}_timeseries_I.dat", mode)) {
-        Ok(x)  => BufWriter::new(x),
-        Err(e) => panic!("Failed to open new dat file. Your error is: {}\n Enjoy!", e)
-    };
     writeln!(writer_i, "# TIME       PIHELIX").expect("failed to write the header");
 
     /*####################################################*/
@@ -43,64 +32,21 @@ pub fn write_results(mode: &String, nframes: &u64, nres: &u32, dt: &f32) {
         use crate::oxidized::get_ss_number_dssp;
 
         // set up the rest of the writers used by only dssp
-        let mut writer_b = match File::create(&format!("results/{}_timeseries_B.dat", mode)) {
-            Ok(x)  => BufWriter::new(x),
-            Err(e) => panic!("Failed to open new dat file. Your error is: {}\n Enjoy!", e)
-        };
+        let mut writer_b = File::create(&format!("results/{}_timeseries_B.dat", mode)).unwrap();
+        let mut writer_e = File::create(&format!("results/{}_timeseries_E.dat", mode)).unwrap();
+        let mut writer_b_total = File::create(&format!("results/{}_timeseries_B_total.dat", mode)).unwrap();
+        let mut writer_total = File::create(&format!("results/{}_timeseries_total.dat", mode)).unwrap();
+        let mut writer_per_res_b = File::create("results/per_res_B.dat").unwrap();
+        let mut writer_per_res_e = File::create("results/per_res_E.dat").unwrap();
+        let mut writer_per_res_beta = File::create("results/per_res_beta.dat").unwrap();
+        let mut writer_per_res_g = File::create("results/per_res_G.dat").unwrap();
+        let mut writer_per_res_h = File::create("results/per_res_H.dat").unwrap();
+        let mut writer_per_res_i = File::create("results/per_res_I.dat").unwrap();
+        let mut writer_per_res_helix = File::create("results/per_res_helix.dat").unwrap();
         writeln!(writer_b, "# TIME         BRIDGE").expect("failed to write the header");
-
-        let mut writer_e = match File::create(&format!("results/{}_timeseries_E.dat", mode)) {
-            Ok(x)  => BufWriter::new(x),
-            Err(e) => panic!("Failed to open new dat file. Your error is: {}\n Enjoy!", e)
-        };
         writeln!(writer_e, "# TIME         STRAND").expect("failed to write the header");
-
-        let mut writer_b_total = match File::create(&format!("results/{}_timeseries_B_total.dat", mode)) {
-            Ok(x)  => BufWriter::new(x),
-            Err(e) => panic!("Failed to open new dat file. Your error is: {}\n Enjoy!", e)
-        };
         writeln!(writer_b_total, "# TIME       ALLBETA").expect("failed to write the header");
-
-        let mut writer_total = match File::create(&format!("results/{}_timeseries_total.dat", mode)) {
-            Ok(x)  => BufWriter::new(x),
-            Err(e) => panic!("Failed to open new dat file. Your error is: {}\n Enjoy!", e)
-        };
         writeln!(writer_total, "# TIME       ALLHELIX").expect("failed to write the header");
-
-        let mut writer_per_res_b = match File::create("results/per_res_B.dat") {
-            Ok(x)  => BufWriter::new(x),
-            Err(e) => panic!("Failed to open new dat file. Your error is: {}\n Enjoy!", e)
-        };
-
-        let mut writer_per_res_e = match File::create("results/per_res_E.dat") {
-            Ok(x)  => BufWriter::new(x),
-            Err(e) => panic!("Failed to open new dat file. Your error is: {}\n Enjoy!", e)
-        };
-
-        let mut writer_per_res_beta = match File::create("results/per_res_beta.dat") {
-            Ok(x)  => BufWriter::new(x),
-            Err(e) => panic!("Failed to open new dat file. Your error is: {}\n Enjoy!", e)
-        };
-
-        let mut writer_per_res_g = match File::create("results/per_res_G.dat") {
-            Ok(x)  => BufWriter::new(x),
-            Err(e) => panic!("Failed to open new dat file. Your error is: {}\n Enjoy!", e)
-        };
-
-        let mut writer_per_res_h = match File::create("results/per_res_H.dat") {
-            Ok(x)  => BufWriter::new(x),
-            Err(e) => panic!("Failed to open new dat file. Your error is: {}\n Enjoy!", e)
-        };
-
-        let mut writer_per_res_i = match File::create("results/per_res_I.dat") {
-            Ok(x)  => BufWriter::new(x),
-            Err(e) => panic!("Failed to open new dat file. Your error is: {}\n Enjoy!", e)
-        };
-
-        let mut writer_per_res_helix = match File::create("results/per_res_helix.dat") {
-            Ok(x)  => BufWriter::new(x),
-            Err(e) => panic!("Failed to open new dat file. Your error is: {}\n Enjoy!", e)
-        };
 
         // assemble the hashmap holding per_res data
         let starting_array : [i32; 5] = [0; 5];
@@ -176,3 +122,16 @@ fn add(a: [i32; 5], b: [i32; 5]) -> [i32; 5] {
     }
     z
 }
+
+// Refactor when i have time 
+//fn timeseries_write(){
+//
+//}
+//
+//fn per_res_calc(){
+//
+//}
+//
+//fn per_res_write(){
+//
+//}
