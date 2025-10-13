@@ -1,0 +1,35 @@
+PYTHON:
+-- 100,000 frames
+real	230m43.377s
+user	92m10.730s
+sys	52m41.475s
+-- 50,000 frames
+real	92m33.133s
+user	37m13.345s
+sys	18m48.259s
+-- 100,000 frames
+real	220m17.547s
+user	93m30.349s
+sys	53m2.355s
+-- 50,000 frames
+real	94m18.702s
+user	37m57.367s
+sys	18m59.918s
+
+RUST:
+-- 100,000 frames
+real	218m13.268s
+user	85m46.960s
+sys	41m9.807s
+-- 50,000 frames
+real	86m15.177s
+user	34m3.595s
+sys	13m3.809s
+-- 100,000 frames
+real	223m8.090s
+user	87m53.971s
+sys	41m40.945s
+-- 50,000 frames
+real	91m32.156s
+user	35m12.678s
+sys	13m18.822s
