@@ -100,8 +100,11 @@ fn main() {
     }
 /*##########################################*/
     
+    println!("Writing the results!");
+
     // depending on mode, writes results to ./results/
     write_results(&clean_args.mode, &clean_args.nframes, &clean_args.nres, &clean_args.dt);
+
 
     let elapsed = start.elapsed();
     println!("Elapsed: {:.6} s", elapsed.as_secs_f64());

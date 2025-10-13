@@ -5,6 +5,7 @@
  * Get it? We are literally turning things into rust! haha :)
  */
 
+use std::collections::HashMap;
 use std::fs::File;
 use std::fs;
 use std::io::{BufReader, BufRead, BufWriter, Write};
@@ -251,7 +252,7 @@ pub fn dump_frames(psf_path: &String, dcd_path: &String, mode: &String, nframes:
         } 
         // remove the unedited and edited pdb files to save space
         if Path::new(&format!("frames/snapshot_{}.pdb", i)).exists() {
-           // fs::remove_file(&format!("frames/snapshot_{}.pdb", i)).expect("Failed to remove file");
+            fs::remove_file(&format!("frames/snapshot_{}.pdb", i)).expect("Failed to remove file");
         }
         if Path::new(&format!("edited/snapshot_{}_edit.pdb", i)).exists() {
             fs::remove_file(&format!("edited/snapshot_{}_edit.pdb", i)).expect("Failed to remove file");
@@ -271,6 +272,7 @@ pub(crate) fn get_ss_number_stride(file_path: &String) -> [u64; 3] {
     for line_result in reader.lines() {
         match line_result {
             Ok(line) => {
+                // Read results for the timeframe outputs:
                 if line.split_whitespace().next() == Some("STR") {
                     let ssline: String = line.chars().skip(10).take(51).collect();
                     for (index, ss_type) in oxidized_consts::STRIDE_SS_TYPES.iter().copied().enumerate(){
@@ -278,6 +280,8 @@ pub(crate) fn get_ss_number_stride(file_path: &String) -> [u64; 3] {
                         ss_count[index] = ssline.chars().filter(|&c| c.to_string() == ss_type).count() as u64;
                     }
                 }
+                // Read results for the per_res outputs
+                
            }
            Err(e) => {panic!("In get_ss_number_stride, I am trying to read a new line but failing for some reason\n error: {}\n", e)}
         }
@@ -287,7 +291,8 @@ pub(crate) fn get_ss_number_stride(file_path: &String) -> [u64; 3] {
 
 // Function to read a dssp output file and return the number of each type of secondary
 // structure. called once per frame
-pub(crate) fn get_ss_number_dssp(file_path: &String) -> [u64; 5] {
+pub(crate) fn get_ss_number_dssp(file_path: &String) -> ([u64; 5], Option<HashMap<u32, [i32; 5]>>) {
+    let mut map: Option<HashMap<u32, [i32; 5]>> = None;
     let reader = match File::open(file_path) {
         Ok(x)  => BufReader::new(x),
         Err(e) => panic!("Failed to open pdb {}. Your error is: {}\n Enjoy!", file_path, e)
@@ -295,21 +300,30 @@ pub(crate) fn get_ss_number_dssp(file_path: &String) -> [u64; 5] {
     let mut ss_count: [u64; oxidized_consts::DSSP_NUM_WRITERS] = [0; oxidized_consts::DSSP_NUM_WRITERS];
     let mut flag: bool = false; //switched to true once # RESIDUE are seen
 
-    for line_result in reader.lines() {
+    let mut flag_line : usize = 0;
+    for (i, line_result) in reader.lines().enumerate() {
         match line_result {
             Ok(line) => {
                 let mut parts = line.split_whitespace();
                 if flag {
+                    let mut temp_count : [i32; 5] = [0; 5];
                     let ssline: String = line.chars().skip(16).take(2).collect();
                     for (index, ss_type) in oxidized_consts::DSSP_SS_TYPES.iter().copied().enumerate(){
-                        if ss_type == ssline.trim() {ss_count[index] += 1;}
+                        if ss_type == ssline.trim() {
+                            ss_count[index] += 1;
+                            temp_count[index] += 1;
+                        }
                     }
+                    map.get_or_insert_with(HashMap::new)
+                        .insert((i - flag_line) as u32, temp_count);
+
                 } else if parts.next() == Some("#") && parts.next() == Some("RESIDUE") {
                     flag = true;
+                    flag_line = i;
                 }
             }
             Err(e) => {panic!("In get_ss_number_dssp, I am trying to read a new line but failing for some reason\n error: {}\n", e)}
         }
     }
-    ss_count
+    (ss_count, map)
 }
