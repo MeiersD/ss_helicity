@@ -103,7 +103,7 @@ fn main() {
     println!("Writing the results!");
 
     // depending on mode, writes results to ./results/
-    write_results(&clean_args.mode, &clean_args.nframes, &clean_args.nres, &clean_args.dt);
+    write_results(&clean_args.mode, &clean_args.nframes, &clean_args.nres, &clean_args.dt, &clean_args.edit);
 
 
     let elapsed = start.elapsed();

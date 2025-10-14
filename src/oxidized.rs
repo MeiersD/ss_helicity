@@ -170,14 +170,7 @@ fn write_atom_line<W: Write>(writer: &mut W, pdb_line: &PdbLine) -> String {
 // Main function to dump frames from the dcd file, edit them if needed, and run stride/dssp on them
 pub fn dump_frames(psf_path: &String, dcd_path: &String, mode: &String, nframes: &u64, nres: &u32, edit: &bool, nterm_atoms: &Vec<String>, cterm_atoms: &Vec<String>, cterm_hydrogens: &Vec<String>, starting_resn: &i32, catdcd_path: &String, dssp_path: &String, stride_path: &String) {
 
-    if Path::new("./frames").exists() { fs::remove_dir_all("./frames").expect("failed to remove ./frames"); }
-    if Path::new("./edited").exists() && *edit { fs::remove_dir_all("./edited").expect("failed to remove ./edited"); }
-    if Path::new("./stride").exists() { fs::remove_dir_all("./stride").expect("failed to remove ./stride"); }
-    if Path::new("./dssp").exists() { fs::remove_dir_all("./dssp").expect("failed to remove ./dssp"); }   
-    if !Path::new("./frames").exists(){fs::create_dir_all("frames").expect("could not create frames dir");}
-    if !Path::new("./edited").exists() && *edit {fs::create_dir_all("edited").expect("could not create frames dir");}
-    if !Path::new("./stride").exists(){fs::create_dir_all("stride").expect("could not create frames dir");}
-    if !Path::new("./dssp").exists(){fs::create_dir_all("dssp").expect("could not create frames dir");}
+    create_and_remove_dirs(edit, mode);
 
     // error handling for the .dcd file
     if !Path::new(&format!("{}", dcd_path)).exists() {panic!("Your dcd file does not exist. did you remember to get your file path correct?")}
@@ -260,6 +253,46 @@ pub fn dump_frames(psf_path: &String, dcd_path: &String, mode: &String, nframes:
     }
 }
 
+// Function to read a dssp output file and return the number of each type of secondary
+// structure. called once per frame
+pub(crate) fn get_ss_number_dssp(file_path: &String) -> ([u64; 5], Option<HashMap<u32, [i32; 5]>>) {
+    let mut map: Option<HashMap<u32, [i32; 5]>> = None;
+    let reader = match File::open(file_path) {
+        Ok(x)  => BufReader::new(x),
+        Err(e) => panic!("Failed to open pdb {}. Your error is: {}\n Enjoy!", file_path, e)
+    };
+    let mut ss_count: [u64; oxidized_consts::DSSP_NUM_WRITERS] = [0; oxidized_consts::DSSP_NUM_WRITERS];
+    let mut flag: bool = false; //switched to true once # RESIDUE are seen
+
+    let mut flag_line : usize = 0;
+    for (i, line_result) in reader.lines().enumerate() {
+        match line_result {
+            Ok(line) => {
+                let mut parts = line.split_whitespace();
+                if flag {
+                    let mut temp_count : [i32; 5] = [0; 5];
+                    let ssline: String = line.chars().skip(16).take(2).collect();
+                    for (index, ss_type) in oxidized_consts::DSSP_SS_TYPES.iter().copied().enumerate(){
+                        if ss_type == ssline.trim() {
+                            ss_count[index] += 1;
+                            temp_count[index] += 1;
+                        }
+                    }
+                    map.get_or_insert_with(HashMap::new)
+                        // starting at 1 .. ending at nres+2 (assuming edit = true)
+                        .insert((i - flag_line) as u32, temp_count);
+
+                } else if parts.next() == Some("#") && parts.next() == Some("RESIDUE") {
+                    flag = true;
+                    flag_line = i;
+                }
+            }
+            Err(e) => {panic!("In get_ss_number_dssp, I am trying to read a new line but failing for some reason\n error: {}\n", e)}
+        }
+    }
+    (ss_count, map)
+}
+
 // Function to read a stride output file and return the number of each type of secondary
 // structure. called once per frame
 pub(crate) fn get_ss_number_stride(file_path: &String) -> [u64; 3] {
@@ -289,41 +322,23 @@ pub(crate) fn get_ss_number_stride(file_path: &String) -> [u64; 3] {
     ss_count
 }
 
-// Function to read a dssp output file and return the number of each type of secondary
-// structure. called once per frame
-pub(crate) fn get_ss_number_dssp(file_path: &String) -> ([u64; 5], Option<HashMap<u32, [i32; 5]>>) {
-    let mut map: Option<HashMap<u32, [i32; 5]>> = None;
-    let reader = match File::open(file_path) {
-        Ok(x)  => BufReader::new(x),
-        Err(e) => panic!("Failed to open pdb {}. Your error is: {}\n Enjoy!", file_path, e)
-    };
-    let mut ss_count: [u64; oxidized_consts::DSSP_NUM_WRITERS] = [0; oxidized_consts::DSSP_NUM_WRITERS];
-    let mut flag: bool = false; //switched to true once # RESIDUE are seen
 
-    let mut flag_line : usize = 0;
-    for (i, line_result) in reader.lines().enumerate() {
-        match line_result {
-            Ok(line) => {
-                let mut parts = line.split_whitespace();
-                if flag {
-                    let mut temp_count : [i32; 5] = [0; 5];
-                    let ssline: String = line.chars().skip(16).take(2).collect();
-                    for (index, ss_type) in oxidized_consts::DSSP_SS_TYPES.iter().copied().enumerate(){
-                        if ss_type == ssline.trim() {
-                            ss_count[index] += 1;
-                            temp_count[index] += 1;
-                        }
-                    }
-                    map.get_or_insert_with(HashMap::new)
-                        .insert((i - flag_line) as u32, temp_count);
 
-                } else if parts.next() == Some("#") && parts.next() == Some("RESIDUE") {
-                    flag = true;
-                    flag_line = i;
-                }
-            }
-            Err(e) => {panic!("In get_ss_number_dssp, I am trying to read a new line but failing for some reason\n error: {}\n", e)}
-        }
+fn create_and_remove_dirs(edit: &bool, mode: &String) {
+
+    if *edit {
+        if Path::new("./edited").exists() { fs::remove_dir_all("./edited").expect("failed to remove ./edited"); }
+        if !Path::new("./edited").exists() {fs::create_dir_all("edited").expect("could not create frames dir");}
     }
-    (ss_count, map)
+    if mode == "dssp" {
+        if Path::new("./dssp").exists() { fs::remove_dir_all("./dssp").expect("failed to remove ./dssp"); }   
+        if !Path::new("./dssp").exists(){fs::create_dir_all("dssp").expect("could not create frames dir");}
+    } 
+    if mode == "stride" {
+        if Path::new("./stride").exists() { fs::remove_dir_all("./stride").expect("failed to remove ./stride"); }
+        if !Path::new("./stride").exists(){fs::create_dir_all("stride").expect("could not create frames dir");}
+    }
+    if Path::new("./frames").exists() { fs::remove_dir_all("./frames").expect("failed to remove ./frames"); }
+    if !Path::new("./frames").exists(){fs::create_dir_all("frames").expect("could not create frames dir");}
 }
+
