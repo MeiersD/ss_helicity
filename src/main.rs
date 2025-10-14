@@ -1,4 +1,3 @@
-
 use std::time::Instant;
 use clap::Parser;
 use ss_helicity::oxidized::dump_frames;
