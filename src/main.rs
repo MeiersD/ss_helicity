@@ -6,6 +6,7 @@ use ss_helicity::write_results::write_results;
 use ss_helicity::paths::paths::DSSP_PATH;
 use ss_helicity::paths::paths::CATDCD_PATH;
 use ss_helicity::paths::paths::STRIDE_PATH;
+use std::path::Path;
 
 #[derive(Parser, Debug, Clone)]
 #[command(version, about, long_about = None)]
@@ -166,6 +167,8 @@ fn clean_args (args: &Args, nres: &u32) -> CleanArgs {
     }
 
 
+    if !Path::new(&format!("{}", clean_args.dcd_path)).exists() {panic!("Your dcd file does not exist. did you remember to get your file path correct?")}
+    if !Path::new(&format!("{}", clean_args.psf_path)).exists() {panic!("Your psf file does not exist. did you remember to get your file path correct?")}
 
     // decrease nres by 2 if we are editing. This was in the originial python script
     if !clean_args.edit {

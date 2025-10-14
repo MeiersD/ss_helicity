@@ -3,9 +3,9 @@ use std::path::Path;
 use std::fs;
 use std::fs::File;
 use std::io::{Write};
-use crate::oxidized::get_ss_number;
-use crate::oxidized::oxidized_consts::DSSP_NUM_WRITERS;
-use crate::oxidized::oxidized_consts::STRIDE_NUM_WRITERS;
+use crate::write_helpers::write_helpers;
+use crate::oxidized_helpers::oxidized_consts::DSSP_NUM_WRITERS;
+use crate::oxidized_helpers::oxidized_consts::STRIDE_NUM_WRITERS;
 
 // useful constants to be used throughout the file
 pub(crate) mod output_letters {
@@ -52,7 +52,7 @@ pub fn write_results(mode: &String, nframes: &u64, nres: &u32, dt: &f32, edit: &
     // this loop actually does not take that long to run.
     println!("Compiling {} outputs...", if is_dssp {"DSSP"} else {"STRIDE"});
     for i in 1..(nframes+1) {
-        let result_tuple = get_ss_number(&is_dssp, &format!("{}/snapshot_{}.dat",mode, i)); 
+        let result_tuple = write_helpers::get_ss_number(&is_dssp, &format!("{}/snapshot_{}.dat",mode, i)); 
         timeseries_write(result_tuple.0, &i, &mut timeseries_writers, dt, nres, &is_dssp); // write results for timeseries
         per_res_calc(result_tuple.1, &edit, &nres, &mut map); // update dictionary for per_res
     }
