@@ -189,6 +189,7 @@ pub fn dump_frames(psf_path: &String, dcd_path: &String, mode: &String, nframes:
     // loop over each frame in the dcd file
     for i in 1..(nframes+1) {
         //println!("Doing frame {} ...", i);
+        if !atty::is(atty::Stream::Stdout){println!("doing frame {}", i);}
         pb.set_position((i as u64).saturating_sub(1));
 
         // Skip catdcd and edit_pdb_resnumber if the dssp or stride snapshot already exists
