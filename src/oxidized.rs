@@ -15,11 +15,12 @@ use std::process::Stdio;
 
 // Useful global constants for this script
 pub mod oxidized_consts {
-    pub(crate) const DUMMY_ATOMS: [&str; 3] = ["CA", "C", "O"];
-    pub(crate) const DSSP_SS_TYPES: [&str; 5] = ["B", "E", "H", "G", "I"];
-    pub(crate) const STRIDE_SS_TYPES: [&str; 3] = ["H", "G", "I"];
     pub(crate) const DSSP_NUM_WRITERS: usize = 5;
-    pub(crate) const STRIDE_NUM_WRITERS: usize = 3;
+    pub(crate) const STRIDE_NUM_WRITERS: usize = 7;
+    pub(crate) const DUMMY_ATOMS: [&str; 3] = ["CA", "C", "O"];
+    pub(crate) const DSSP_SS_TYPES: [&str; DSSP_NUM_WRITERS] = ["B", "E", "H", "G", "I"];
+    pub(crate) const STRIDE_SS_TYPES: [&str; STRIDE_NUM_WRITERS] = ["B", "E", "H", "G", "I", "T", "C"];
+    pub(crate) const STRIDE_SS_PER_LINE: usize = 50;
 }
 
 // Struct to contain all of the important elements of a pdb's atom lines
@@ -253,73 +254,73 @@ pub fn dump_frames(psf_path: &String, dcd_path: &String, mode: &String, nframes:
     }
 }
 
-// Function to read a dssp output file and return the number of each type of secondary
-// structure. called once per frame
-pub(crate) fn get_ss_number_dssp(file_path: &String) -> ([u64; 5], Option<HashMap<u32, [i32; 5]>>) {
-    let mut map: Option<HashMap<u32, [i32; 5]>> = None;
+// depending upon the mode, calls one of the two helper functions for either stride or dssp
+pub(crate) fn get_ss_number(is_dssp: &bool, file_path: &String) -> (Vec<u64>, Option<HashMap<u32, Vec<i32>>>) {
     let reader = match File::open(file_path) {
         Ok(x)  => BufReader::new(x),
         Err(e) => panic!("Failed to open pdb {}. Your error is: {}\n Enjoy!", file_path, e)
     };
-    let mut ss_count: [u64; oxidized_consts::DSSP_NUM_WRITERS] = [0; oxidized_consts::DSSP_NUM_WRITERS];
+    let mut map: Option<HashMap<u32, Vec<i32>>> = None;
+    let mut ss_count: Vec<u64> = vec![0; if *is_dssp {oxidized_consts::DSSP_NUM_WRITERS} else {oxidized_consts::STRIDE_NUM_WRITERS}];
     let mut flag: bool = false; //switched to true once # RESIDUE are seen
-
     let mut flag_line : usize = 0;
-    for (i, line_result) in reader.lines().enumerate() {
-        match line_result {
-            Ok(line) => {
-                let mut parts = line.split_whitespace();
-                if flag {
-                    let mut temp_count : [i32; 5] = [0; 5];
-                    let ssline: String = line.chars().skip(16).take(2).collect();
-                    for (index, ss_type) in oxidized_consts::DSSP_SS_TYPES.iter().copied().enumerate(){
-                        if ss_type == ssline.trim() {
-                            ss_count[index] += 1;
-                            temp_count[index] += 1;
-                        }
-                    }
-                    map.get_or_insert_with(HashMap::new)
-                        // starting at 1 .. ending at nres+2 (assuming edit = true)
-                        .insert((i - flag_line) as u32, temp_count);
-
-                } else if parts.next() == Some("#") && parts.next() == Some("RESIDUE") {
-                    flag = true;
-                    flag_line = i;
-                }
+    for (line_num, line_result) in reader.lines().enumerate() {
+        let line = line_result.unwrap();
+        let mut parts_dssp = line.split_whitespace();
+        let mut parts_stride = line.split_whitespace();
+        if !flag{
+            if *is_dssp && parts_dssp.next() == Some("#") && parts_dssp.next() == Some("RESIDUE") || parts_stride.next() == Some("SEQ"){
+                flag = true; flag_line = line_num;
             }
-            Err(e) => {panic!("In get_ss_number_dssp, I am trying to read a new line but failing for some reason\n error: {}\n", e)}
+        } else {
+            if *is_dssp {
+                get_ss_number_dssp(&mut map, &line, &line_num, &flag_line, &mut ss_count)
+            } else {
+                get_ss_number_stride(&mut map, &line, &line_num, &flag_line, &mut ss_count)
+            }
         }
     }
     (ss_count, map)
 }
 
-// Function to read a stride output file and return the number of each type of secondary
+// Function to read a dssp output file and return the number of each type of secondary
 // structure. called once per frame
-pub(crate) fn get_ss_number_stride(file_path: &String) -> [u64; 3] {
-    let reader = match File::open(file_path) {
-        Ok(x)  => BufReader::new(x),
-        Err(e) => panic!("Failed to open pdb {}. Your error is: {}\n Enjoy!", file_path, e)
-    };
-    let mut ss_count: [u64; oxidized_consts::STRIDE_NUM_WRITERS] = [0; oxidized_consts::STRIDE_NUM_WRITERS];
-
-    for line_result in reader.lines() {
-        match line_result {
-            Ok(line) => {
-                // Read results for the timeframe outputs:
-                if line.split_whitespace().next() == Some("STR") {
-                    let ssline: String = line.chars().skip(10).take(51).collect();
-                    for (index, ss_type) in oxidized_consts::STRIDE_SS_TYPES.iter().copied().enumerate(){
-                        
-                        ss_count[index] = ssline.chars().filter(|&c| c.to_string() == ss_type).count() as u64;
-                    }
-                }
-                // Read results for the per_res outputs
-                
-           }
-           Err(e) => {panic!("In get_ss_number_stride, I am trying to read a new line but failing for some reason\n error: {}\n", e)}
+fn get_ss_number_dssp(map: &mut Option<HashMap<u32, Vec<i32>>>, line: &String, line_num: &usize, flag_line: &usize, ss_count: &mut Vec<u64>) {
+    let mut temp_count : Vec<i32> = vec![0; oxidized_consts::DSSP_NUM_WRITERS];
+    let ssline: String = line.chars().skip(16).take(2).collect();
+    for (index, ss_type) in oxidized_consts::DSSP_SS_TYPES.iter().copied().enumerate(){
+        if ss_type == ssline.trim() {
+            ss_count[index] += 1;
+            temp_count[index] += 1;
         }
     }
-    ss_count
+    map.get_or_insert_with(HashMap::new)
+        // starting at 1 .. ending at nres+2 (assuming edit = true)
+        .insert((line_num - flag_line) as u32, temp_count);
+}
+
+// Function to read a stride output file and return the number of each type of secondary
+// structure. called once per frame.
+// If you are confused about how stride formats its output files, there is a useful figure here:
+// doi: 10.1093/nar/gkh429 Fig. 1
+fn get_ss_number_stride(map: &mut Option<HashMap<u32, Vec<i32>>>, line: &String, line_num: &usize, flag_line: &usize, ss_count: &mut Vec<u64>) {
+    if line.split_whitespace().next() == Some("STR") {
+        let resn_offset : usize = ((line_num - flag_line - 1) / 2) * 25;
+        let ss_str : String = line.chars().skip(10).take(oxidized_consts::STRIDE_SS_PER_LINE).collect();
+        for j in 0..oxidized_consts::STRIDE_SS_PER_LINE {
+            let mut temp_count : Vec<i32> = vec![0; oxidized_consts::STRIDE_NUM_WRITERS];
+            let curr_char = ss_str.chars().nth(j).unwrap();
+            for (index, ss_type) in oxidized_consts::STRIDE_SS_TYPES.iter().copied().enumerate(){
+                if ss_type == curr_char.to_string() {
+                    ss_count[index] += 1;
+                    temp_count[index] += 1;
+                }
+            }
+            map.get_or_insert_with(HashMap::new)
+                // starting at 1 .. ending at nres+2 (assuming edit = true)
+                .insert((j + 1 + resn_offset) as u32, temp_count);
+        }
+    }
 }
 
 
