@@ -179,51 +179,60 @@ pub fn dump_frames(psf_path: &String, dcd_path: &String, mode: &String, nframes:
     // loop over each frame in the dcd file
     for i in 1..(nframes+1) {
         println!("Doing frame {} ...", i);
-        // use catdcd to extract the frame from the dcd file
-        Command::new(catdcd_path)
-            .args(&["-o", &format!("frames/snapshot_{}.pdb", i), "-otype", "pdb", "-s", psf_path, "-stype", "psf", "-first", &i.to_string(), "-last", &i.to_string(), dcd_path])
-            .stdout(Stdio::null())   // like 1>/dev/null
-            .status().expect("command failed");
-        if !Path::new(&format!("edited/snapshot_{}_edit.pdb", i)).exists() && *edit{
-            edit_pdb_resnumber(&format!("frames/snapshot_{}.pdb", i), &format!("edited/snapshot_{}_edit.pdb", i), &nres, &(nres + 1), &nterm_atoms, &cterm_atoms, &cterm_hydrogens, &starting_resn);
-            // The format in which edited pdbs are printed causes dssp to error on elements with 4 letter codes: this sed
-            // command contains a regular expression to shift all the 4 letter codes to the left by one character, by
-            // removing a space ideally the lines which write to the pdb would account for this but the current
-            // implementation is much easier
-            Command::new("sed")
-                .args(&["-i", "/^.\\{16\\} /! s/^\\(.\\{12\\}\\) /\\1/", &format!("edited/snapshot_{}_edit.pdb", i)])
-                .status().expect("command failed");
-        } else {
-            // if we do not edit the capping atoms, we still have to do the annoying sed command as
-            // mentioned above. this was not done in the original python script, and my testing has
-            // led me to believe it was broken there. These sed commands should fix it.
-            Command::new("sed")
-                .args(&["-r", "-i", "-e", "s/^(.{14}) (.)/\\1\\2 /", &format!("frames/snapshot_{}.pdb", i), ])
-                .status().expect("sed failed");
 
-            Command::new("sed")
-                .args(&["-r", "-i", "-e", "s/^(.{13}) (.)/\\1\\2 /", "-e", "s/^(.{14}) (.)/\\1\\2 /", &format!("frames/snapshot_{}.pdb", i), ])
-                .status().expect("sed failed");
+
+        // Skip catdcd and edit_pdb_resnumber if the dssp or stride snapshot already exists
+        if (if *mode=="dssp" {!Path::new(&format!("dssp/snapshot_{}.dat", i)).exists()} else {false}) ||
+            (if *mode=="stride" {!Path::new(&format!("stride/snapshot_{}.dat", i)).exists()} else {false}){
+
+            // use catdcd to extract the frame from the dcd file
+            Command::new(catdcd_path)
+                .args(&["-o", &format!("frames/snapshot_{}.pdb", i), "-otype", "pdb", "-s", psf_path, "-stype", "psf", "-first", &i.to_string(), "-last", &i.to_string(), dcd_path])
+                .stdout(Stdio::null())   // like 1>/dev/null
+                .status().expect("command failed");
+            if !Path::new(&format!("edited/snapshot_{}_edit.pdb", i)).exists() && *edit{
+                edit_pdb_resnumber(&format!("frames/snapshot_{}.pdb", i), &format!("edited/snapshot_{}_edit.pdb", i), &nres, &(nres + 1), &nterm_atoms, &cterm_atoms, &cterm_hydrogens, &starting_resn);
+                // The format in which edited pdbs are printed causes dssp to error on elements with 4 letter codes: this sed
+                // command contains a regular expression to shift all the 4 letter codes to the left by one character, by
+                // removing a space ideally the lines which write to the pdb would account for this but the current
+                // implementation is much easier
+                Command::new("sed")
+                    .args(&["-i", "/^.\\{16\\} /! s/^\\(.\\{12\\}\\) /\\1/", &format!("edited/snapshot_{}_edit.pdb", i)])
+                    .status().expect("command failed");
+            } else {
+                // if we do not edit the capping atoms, we still have to do the annoying sed command as
+                // mentioned above. this was not done in the original python script, and my testing has
+                // led me to believe it was broken there. These sed commands should fix it.
+                Command::new("sed")
+                    .args(&["-r", "-i", "-e", "s/^(.{14}) (.)/\\1\\2 /", &format!("frames/snapshot_{}.pdb", i), ])
+                    .status().expect("sed failed");
+
+                Command::new("sed")
+                    .args(&["-r", "-i", "-e", "s/^(.{13}) (.)/\\1\\2 /", "-e", "s/^(.{14}) (.)/\\1\\2 /", &format!("frames/snapshot_{}.pdb", i), ])
+                    .status().expect("sed failed");
+            }
         }
 
-        if mode == "stride" {
-            let input: String;
-            if *edit {
-                input = format!("edited/snapshot_{}_edit.pdb", i);
-            } else {
-                input = format!("frames/snapshot_{}.pdb", i);
-            }
+            if mode == "stride" {
             if !Path::new(&format!("stride/snapshot_{}.dat", i)).exists() {
-                let output = format!("stride/snapshot_{}.dat", i);
-                let file = File::create(&output).expect("failed to create output");
-                let status = Command::new(stride_path)
-                    .arg("-o")
-                    .arg(&input)
-                    .stdout(Stdio::from(file))
-                    .status().expect("command failed");
-                assert!(status.success());
-            } else {
-                println!("> Skipping STRIDE for frame {}", i);
+                let input: String;
+                if *edit {
+                    input = format!("edited/snapshot_{}_edit.pdb", i);
+                } else {
+                    input = format!("frames/snapshot_{}.pdb", i);
+                }
+                if !Path::new(&format!("stride/snapshot_{}.dat", i)).exists() {
+                    let output = format!("stride/snapshot_{}.dat", i);
+                    let file = File::create(&output).expect("failed to create output");
+                    let status = Command::new(stride_path)
+                        .arg("-o")
+                        .arg(&input)
+                        .stdout(Stdio::from(file))
+                        .status().expect("command failed");
+                    assert!(status.success());
+                } else {
+                    println!("> Skipping STRIDE for frame {}", i);
+                }
             }
         } else if mode == "dssp" {
             if !Path::new(&format!("dssp/snapshot_{}.dat", i)).exists() {
