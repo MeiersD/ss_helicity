@@ -12,6 +12,7 @@ use std::io::{BufReader, BufRead, BufWriter, Write};
 use std::path::Path;
 use std::process::Command;
 use std::process::Stdio;
+use indicatif::{ProgressBar, ProgressStyle};
 
 // Useful global constants for this script
 pub mod oxidized_consts {
@@ -176,10 +177,19 @@ pub fn dump_frames(psf_path: &String, dcd_path: &String, mode: &String, nframes:
     // error handling for the .dcd file
     if !Path::new(&format!("{}", dcd_path)).exists() {panic!("Your dcd file does not exist. did you remember to get your file path correct?")}
 
+    // make loading bar
+    let pb = ProgressBar::new(*nframes);
+    pb.set_style(
+        ProgressStyle::default_bar()
+            .template("{spinner:.green} [{elapsed_precise}] [{bar:40.cyan/blue}] {pos}/{len} ({eta})")
+            .unwrap()
+            .progress_chars("#>-"),
+    );
+
     // loop over each frame in the dcd file
     for i in 1..(nframes+1) {
-        println!("Doing frame {} ...", i);
-
+        //println!("Doing frame {} ...", i);
+        pb.set_position((i as u64).saturating_sub(1));
 
         // Skip catdcd and edit_pdb_resnumber if the dssp or stride snapshot already exists
         if (if *mode=="dssp" {!Path::new(&format!("dssp/snapshot_{}.dat", i)).exists()} else {false}) ||
@@ -213,7 +223,7 @@ pub fn dump_frames(psf_path: &String, dcd_path: &String, mode: &String, nframes:
             }
         }
 
-            if mode == "stride" {
+        if mode == "stride" {
             if !Path::new(&format!("stride/snapshot_{}.dat", i)).exists() {
                 let input: String;
                 if *edit {
@@ -221,18 +231,16 @@ pub fn dump_frames(psf_path: &String, dcd_path: &String, mode: &String, nframes:
                 } else {
                     input = format!("frames/snapshot_{}.pdb", i);
                 }
-                if !Path::new(&format!("stride/snapshot_{}.dat", i)).exists() {
-                    let output = format!("stride/snapshot_{}.dat", i);
-                    let file = File::create(&output).expect("failed to create output");
-                    let status = Command::new(stride_path)
-                        .arg("-o")
-                        .arg(&input)
-                        .stdout(Stdio::from(file))
-                        .status().expect("command failed");
-                    assert!(status.success());
-                } else {
-                    println!("> Skipping STRIDE for frame {}", i);
-                }
+                let output = format!("stride/snapshot_{}.dat", i);
+                let file = File::create(&output).expect("failed to create output");
+                let status = Command::new(stride_path)
+                    .arg("-o")
+                    .arg(&input)
+                    .stdout(Stdio::from(file))
+                    .status().expect("command failed");
+                assert!(status.success());
+            } else {
+                //println!("> Skipping STRIDE for frame {}", i);
             }
         } else if mode == "dssp" {
             if !Path::new(&format!("dssp/snapshot_{}.dat", i)).exists() {
@@ -246,7 +254,7 @@ pub fn dump_frames(psf_path: &String, dcd_path: &String, mode: &String, nframes:
                         .status().expect("command failed");
                 }
             }else{
-                println!("> Skipping DSSP for frame {}", i);
+                //println!("> Skipping DSSP for frame {}", i);
             }
         } 
         // remove the unedited and edited pdb files to save space
