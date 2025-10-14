@@ -179,15 +179,11 @@ pub fn dump_frames(psf_path: &String, dcd_path: &String, mode: &String, nframes:
     // loop over each frame in the dcd file
     for i in 1..(nframes+1) {
         println!("Doing frame {} ...", i);
-        if !Path::new(&format!("frames/snapshot_{}.pdb", i)).exists(){
-            // use catdcd to extract the frame from the dcd file
-            Command::new(catdcd_path)
-                .args(&["-o", &format!("frames/snapshot_{}.pdb", i), "-otype", "pdb", "-s", psf_path, "-stype", "psf", "-first", &i.to_string(), "-last", &i.to_string(), dcd_path])
-                .stdout(Stdio::null())   // like 1>/dev/null
-                .status().expect("command failed");
-        } else {
-            println!("> Skipping CATDCD for frame {}", i);
-        }
+        // use catdcd to extract the frame from the dcd file
+        Command::new(catdcd_path)
+            .args(&["-o", &format!("frames/snapshot_{}.pdb", i), "-otype", "pdb", "-s", psf_path, "-stype", "psf", "-first", &i.to_string(), "-last", &i.to_string(), dcd_path])
+            .stdout(Stdio::null())   // like 1>/dev/null
+            .status().expect("command failed");
         if !Path::new(&format!("edited/snapshot_{}_edit.pdb", i)).exists() && *edit{
             edit_pdb_resnumber(&format!("frames/snapshot_{}.pdb", i), &format!("edited/snapshot_{}_edit.pdb", i), &nres, &(nres + 1), &nterm_atoms, &cterm_atoms, &cterm_hydrogens, &starting_resn);
             // The format in which edited pdbs are printed causes dssp to error on elements with 4 letter codes: this sed
@@ -328,18 +324,18 @@ fn get_ss_number_stride(map: &mut Option<HashMap<u32, Vec<i32>>>, line: &String,
 fn create_and_remove_dirs(edit: &bool, mode: &String) {
 
     if *edit {
-        if Path::new("./edited").exists() { fs::remove_dir_all("./edited").expect("failed to remove ./edited"); }
+        //if Path::new("./edited").exists() { fs::remove_dir_all("./edited").expect("failed to remove ./edited"); }
         if !Path::new("./edited").exists() {fs::create_dir_all("edited").expect("could not create frames dir");}
     }
     if mode == "dssp" {
-        if Path::new("./dssp").exists() { fs::remove_dir_all("./dssp").expect("failed to remove ./dssp"); }   
+        //if Path::new("./dssp").exists() { fs::remove_dir_all("./dssp").expect("failed to remove ./dssp"); }   
         if !Path::new("./dssp").exists(){fs::create_dir_all("dssp").expect("could not create frames dir");}
     } 
     if mode == "stride" {
-        if Path::new("./stride").exists() { fs::remove_dir_all("./stride").expect("failed to remove ./stride"); }
+        //if Path::new("./stride").exists() { fs::remove_dir_all("./stride").expect("failed to remove ./stride"); }
         if !Path::new("./stride").exists(){fs::create_dir_all("stride").expect("could not create frames dir");}
     }
-    if Path::new("./frames").exists() { fs::remove_dir_all("./frames").expect("failed to remove ./frames"); }
+    //if Path::new("./frames").exists() { fs::remove_dir_all("./frames").expect("failed to remove ./frames"); }
     if !Path::new("./frames").exists(){fs::create_dir_all("frames").expect("could not create frames dir");}
 }
 
