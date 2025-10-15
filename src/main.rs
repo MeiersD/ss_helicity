@@ -169,6 +169,8 @@ fn clean_args (args: &Args, nres: &u32) -> CleanArgs {
 
     if !Path::new(&format!("{}", clean_args.dcd_path)).exists() {panic!("Your dcd file does not exist. did you remember to get your file path correct?")}
     if !Path::new(&format!("{}", clean_args.psf_path)).exists() {panic!("Your psf file does not exist. did you remember to get your file path correct?")}
+    check_path(&clean_args.catdcd_path);
+    check_path(if clean_args.mode=="dssp" {&clean_args.dssp_path} else {&clean_args.stride_path});
 
     // decrease nres by 2 if we are editing. This was in the originial python script
     if !clean_args.edit {
@@ -179,4 +181,18 @@ fn clean_args (args: &Args, nres: &u32) -> CleanArgs {
     clean_args
 }
 
-
+// panics if the path is both not in $PATH and if it does not exist at its specified location
+fn check_path(path: &String){
+    if !std::process::Command::new("which")
+        .arg(path)
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .status()
+        .map(|s| s.success())
+        .unwrap_or(false)
+    {
+        if !Path::new(&format!("{}", path)).exists(){
+            panic!("'{}' not found in $PATH: ", path);
+        }
+    }
+}

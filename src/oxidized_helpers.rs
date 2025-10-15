@@ -59,21 +59,7 @@ pub(crate) mod oxidized_helpers {
         if !Path::new("./frames").exists(){fs::create_dir_all("frames").expect("could not create frames dir");}
     }
 
-    // panics if the path is both not in $PATH and if it does not exist at its specified location
-    pub fn check_path(path: &String){
-        if !std::process::Command::new("which")
-            .arg(path)
-            .stdout(std::process::Stdio::null())
-            .stderr(std::process::Stdio::null())
-            .status()
-            .map(|s| s.success())
-            .unwrap_or(false)
-        {
-            if !Path::new(&format!("{}", path)).exists(){
-                panic!("'{}' not found in $PATH: ", path);
-            }
-        }
-    }
+    
 
     // Command to create the frame
     pub fn catdcd_command(catdcd_path: &String, psf_path: &String, dcd_path: &String, i: u64) {
@@ -96,29 +82,44 @@ pub(crate) mod oxidized_helpers {
         pb
     }
 
+
+    // Skips if there is already a snapshot, otherwise runs dssp on edited or frames depending on
+    // if the user wants to add capping residues
+    // This is slightly more complicated than stride because different versions of dssp have
+    // different commandline args
     pub fn run_dssp(dssp_path: &String, edit: &bool, i: u64) {
-        check_path(dssp_path);
-        if !Path::new(&format!("dssp/snapshot_{}.dat", i)).exists() {
-            if *edit {
+            let folder = if *edit {"edited".to_string()} else {"frames".to_string()};
+            if !Path::new(&format!("dssp/snapshot_{}.dat", i)).exists() {
+            // get the version of dssp. the command is different depending on the version. Sigh...
+            //
+            // Get DSSP version
+            let output = Command::new(dssp_path)
+                .arg("--version")
+                .output()
+                .expect("Failed to execute command");
+            let version_output = String::from_utf8_lossy(&output.stdout).trim().to_string();
+            
+            let version = version_output.split_whitespace().nth(2).unwrap();
+            let primary_version_str = version.split('.').next().unwrap();
+            let primary_version = primary_version_str.parse::<u8>().unwrap();
+            if primary_version < 3 { // Command for versions before 3.0.0 (ARC)
                 Command::new(dssp_path)
-                    .args(["-i", &format!("edited/snapshot_{}_edit.pdb", i), "-o", &format!("dssp/snapshot_{}.dat", i)])
-                    .status().expect("command failed");
-            } else {
+                    .args(["-i", &format!("{}/snapshot_{}_edit.pdb", folder, i), "-o", &format!("dssp/snapshot_{}.dat", i)])
+                    .status().expect("DSSP failed to execute on version < 3 syntax");
+            } else { // Command for newer versions (workstation?)
                 Command::new(dssp_path)
-                    .args(["-i", &format!("frames/snapshot_{}.pdb", i), "-o", &format!("dssp/snapshot_{}.dat", i)])
-                    .status().expect("command failed");
+                    .args(["--output-format", "dssp", &format!("{}/snapshot_{}_edit.pdb", folder, i), &format!("dssp/snapshot_{}.dat", i)])
+                    .status().expect("DSSP failed to execute on version >= 3 syntax");
             }
         }
     }
+
+    // Skips if there is already a snapshot, otherwise runs stride on edited or frames depending on
+    // if the user wants to add capping residues
     pub fn run_stride(stride_path: &String, edit: &bool, i: u64) {
-        check_path(stride_path);
+        let folder = if *edit {"edited".to_string()} else {"frames".to_string()};
         if !Path::new(&format!("stride/snapshot_{}.dat", i)).exists() {
-            let input: String;
-            if *edit {
-                input = format!("edited/snapshot_{}_edit.pdb", i);
-            } else {
-                input = format!("frames/snapshot_{}.pdb", i);
-            }
+            let input: String = format!("{}/snapshot_{}_edit.pdb", folder, i);
             let output = format!("stride/snapshot_{}.dat", i);
             let file = File::create(&output).expect("failed to create output");
             let status = Command::new(stride_path)

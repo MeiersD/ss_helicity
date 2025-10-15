@@ -48,7 +48,6 @@ pub fn dump_frames(psf_path: &String, dcd_path: &String, mode: &String, nframes:
     // snapshots correctly
     fn clean_ssid_inputs(catdcd_path: &String, psf_path: &String, dcd_path: &String, i: u64, edit: &bool, nres: &u32, nterm_atoms: &Vec<String>, cterm_atoms: &Vec<String>, cterm_hydrogens: &Vec<String>, starting_resn: &i32) {
         // use catdcd to extract the frame from the dcd file
-        oxidized_helpers::check_path(catdcd_path);
         oxidized_helpers::catdcd_command(catdcd_path, psf_path, dcd_path, i);
 
         if !Path::new(&format!("edited/snapshot_{}_edit.pdb", i)).exists() && *edit{
