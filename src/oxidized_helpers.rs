@@ -102,7 +102,9 @@ pub(crate) mod oxidized_helpers {
             let version = version_output.split_whitespace().nth(2).unwrap();
             let primary_version_str = version.split('.').next().unwrap();
             let primary_version = primary_version_str.parse::<u8>().unwrap();
-            if primary_version < 3 { // Command for versions before 3.0.0 (ARC)
+            if primary_version < 4 { // Command for versions before 4.0.0 (ARC) I have no
+                                     // idea if version 3.x.x uses the same syntax as 2.x.x or
+                                     // 4.x.x, I could not find any info about it online
                 Command::new(dssp_path)
                     .args(["-i", &format!("{}/snapshot_{}_edit.pdb", folder, i), "-o", &format!("dssp/snapshot_{}.dat", i)])
                     .status().expect("DSSP failed to execute on version < 3 syntax");
