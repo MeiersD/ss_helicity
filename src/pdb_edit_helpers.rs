@@ -37,8 +37,8 @@ pub(crate) mod oxidized_helpers {
     use std::process::Stdio;
     use indicatif::{ProgressBar, ProgressStyle};
     use std::io::{BufReader, BufRead, BufWriter, Write};
-    use crate::oxidized_helpers::PdbLine;
-    use crate::oxidized_helpers::oxidized_consts;
+    use crate::pdb_edit_helpers::PdbLine;
+    use crate::pdb_edit_helpers::oxidized_consts;
 
 
     pub fn create_and_remove_dirs(edit: &bool, mode: &String) {

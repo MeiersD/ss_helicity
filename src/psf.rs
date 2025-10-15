@@ -13,7 +13,7 @@ mod psf_consts {
 
 // Structure to hold information about the protein from the psf file
 #[derive(Debug)]
-pub struct Protein {
+pub struct Psf {
     psf_path: String,
     nterm_atoms: Vec<String>,
     cterm_atoms: Vec<String>,
@@ -23,7 +23,7 @@ pub struct Protein {
     nres: u32,
 }
 
-impl Protein {
+impl Psf {
     // Constructor
     pub fn new(psf: &String) -> Self {
         Self {
@@ -39,17 +39,17 @@ impl Protein {
 
     // upon calling, the psf file is scanned and the total number of residues is calculated
     pub fn set_nres(&mut self) {
-        self.enumerate_lines(Protein::calculate_nres);       
+        self.enumerate_lines(Psf::calculate_nres);       
     }
 
     // upon calling, the psf file is scanned and based on the atoms present in the capping
     // residues, strings with the atoms names of the cap are added to either the nterm_atoms vector
     // or the cterm_atoms vector respectively
     pub fn set_term_atoms(&mut self) {
-        self.enumerate_lines(Protein::parse_line);
+        self.enumerate_lines(Psf::parse_line);
     }
 
-    fn enumerate_lines(&mut self, operation: fn(&mut Protein, usize, String)) {
+    fn enumerate_lines(&mut self, operation: fn(&mut Psf, usize, String)) {
         let file_result = File::open(&self.psf_path);
         let file;
         match file_result { // for those reading this new to rust, File::open returns a data
@@ -87,11 +87,11 @@ impl Protein {
             _ => {
                 // if the first line after the header, set self.starting_resn to the resn of that line
                 if index == psf_consts::LAST_HEADER_LINE + 1 { 
-                    self.starting_resn = Protein::extract_line_resn(line.clone());
+                    self.starting_resn = Psf::extract_line_resn(line.clone());
                 } else if index > self.ending_resn_line {return}
-                if Protein::extract_line_resn(line.clone()) == 0 {
+                if Psf::extract_line_resn(line.clone()) == 0 {
                     self.ending_resn_line = index;
-                } else if Protein::extract_line_resn(line.clone()) > (self.starting_resn + self.nres).saturating_sub(1) {
+                } else if Psf::extract_line_resn(line.clone()) > (self.starting_resn + self.nres).saturating_sub(1) {
                     self.nres += 1; 
                 }
             }
@@ -108,15 +108,15 @@ impl Protein {
                 // This line is part of the header and is skipped
             }
             _ => {
-                if Protein::extract_line_resn(line.clone()) == 0 {
+                if Psf::extract_line_resn(line.clone()) == 0 {
                     return;
-                } else if Protein::extract_line_resn(line.clone()) == self.starting_resn { // if line is a member of
+                } else if Psf::extract_line_resn(line.clone()) == self.starting_resn { // if line is a member of
                                                                                     // the first residue:
-                    let atom_name: String = Protein::extract_line_atom_name(line.clone());
+                    let atom_name: String = Psf::extract_line_atom_name(line.clone());
                     if atom_name.contains(psf_consts::NTERM_CAP_MARKER) {self.nterm_atoms.push(atom_name);}
-                } else if (self.starting_resn + self.nres).saturating_sub(1) == Protein::extract_line_resn(line.clone()) {   // if line is a member of
+                } else if (self.starting_resn + self.nres).saturating_sub(1) == Psf::extract_line_resn(line.clone()) {   // if line is a member of
                                                                                     // the last residue:
-                    let atom_name: String = Protein::extract_line_atom_name(line.clone());
+                    let atom_name: String = Psf::extract_line_atom_name(line.clone());
                     if atom_name.contains(psf_consts::CTERM_CAP_MARKER) {
                         self.cterm_atoms.push(atom_name.clone());
                         if atom_name.get(0..2).expect("parse error") == "HT" {self.cterm_hydrogens.push(atom_name.clone())};

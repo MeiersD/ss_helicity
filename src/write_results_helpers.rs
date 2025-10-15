@@ -21,7 +21,7 @@
 
 
 pub(crate) mod write_helpers {
-    use crate::oxidized_helpers::oxidized_consts;
+    use crate::pdb_edit_helpers::oxidized_consts;
     use std::collections::HashMap;
     use std::fs::File;
     use std::io::{BufReader, BufRead};

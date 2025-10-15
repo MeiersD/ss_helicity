@@ -2,8 +2,8 @@ use std::time::Instant;
 use std::path::Path;
 use std::process::Command;
 use clap::Parser;
-use ss_helicity::oxidized::dump_frames;
-use ss_helicity::protein::Protein;
+use ss_helicity::pdb_edit::dump_frames;
+use ss_helicity::psf::Psf;
 use ss_helicity::write_results::write_results;
 use ss_helicity::paths::paths::DSSP_PATH;
 use ss_helicity::paths::paths::CATDCD_PATH;
@@ -80,19 +80,19 @@ fn main() {
     // (e.g. if --psf "my/psf/path.psf" then ars.psf = "my/psf/path.psf")
     let args = Args::parse();
 
-    // This creates a Protein object. The Protein object has useful methods for
+    // This creates a Psf object. The Psf object has useful methods for
     // extracting the atom names for the capping residues, among other things. Useful stuff like
     // a vector of atom names 
-    let mut protein = Protein::new(&args.psf);
+    let mut psf = Psf::new(&args.psf);
     
     // calculates nres based on the number of residues in the psf file
-    protein.set_nres();
+    psf.set_nres();
 
     // reads the psf file to find the names of the capping atoms
-    protein.set_term_atoms(); 
+    psf.set_term_atoms(); 
 
     // clean the arguments, and store them in a new data structure
-    let clean_args : CleanArgs = clean_args(&args, protein.nres()); 
+    let clean_args : CleanArgs = clean_args(&args, psf.nres()); 
 
 /*##########################################*/
 //# Dump frames (uncomment this if you want. I would reccommend just using the --dump flag, though)
