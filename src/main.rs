@@ -45,15 +45,15 @@ struct Args {
     dump: Option<String>,
 
     /// Optional CATDCD PATH
-    #[arg(long, help = "Optional arg: path to your catdcd binary. THIS IS NOT OPTIONAL WHEN NOT ON ARC! Defaults to the shared cluster path. On you local machine, if catdcd is in your $PATH already, you can just use '--catdcd catdcd'")]
+    #[arg(long, help = "Optional arg: path to your catdcd binary. THIS IS NOT OPTIONAL WHEN NOT ON ARC OR IF NOT IN $PATH! Defaults to the shared cluster path or $PATH. On you local machine, if catdcd is in your $PATH already, you can just use '--catdcd catdcd'")]
     catdcd: Option<String>,
 
     /// Optional DSSP PATH
-    #[arg(long, help = "Optional arg: path to your dssp binary. THIS IS NOT OPTIONAL WHEN NOT ON ARC! Defaults to the shared cluster path. On you local machine, if dssp is in your $PATH already, you can just use '--dssp dssp'")]
+    #[arg(long, help = "Optional arg: path to your dssp binary. THIS IS NOT OPTIONAL WHEN NOT ON ARC OR IF NOT IN $PATH! Defaults to the shared cluster path or $PATH. On you local machine, if dssp is in your $PATH already, you can just use '--dssp dssp'")]
     dssp: Option<String>,
 
     /// Optional STRIDE PATH
-    #[arg(long, help = "Optional arg: path to your stride binary. THIS IS NOT OPTIONAL WHEN NOT ON ARC! Defaults to the shared cluster path. On you local machine, if stride is in your $PATH already, you can just use '--stride stride'")]
+    #[arg(long, help = "Optional arg: path to your stride binary. THIS IS NOT OPTIONAL WHEN NOT ON ARC OR IF NOT IN $PATH! Defaults to the shared cluster path or $PATH. On you local machine, if stride is in your $PATH already, you can just use '--stride stride'")]
     stride: Option<String>,
 }
 
@@ -156,15 +156,24 @@ fn clean_args (args: &Args, nres: &u32) -> CleanArgs {
     }
     match args.catdcd.as_deref() {
         Option::Some(x) => {clean_args.catdcd_path = x.to_string();}   
-        Option::None    => {clean_args.catdcd_path = CATDCD_PATH.to_string();}  // defaults rewriting the whole stride or dssp folders 
+        Option::None    => {
+            if Path::new(&format!("{}", CATDCD_PATH)).exists() {clean_args.catdcd_path = CATDCD_PATH.to_string();}
+            else {clean_args.catdcd_path = "catdcd".to_string();}
+        }   
     }
     match args.dssp.as_deref() {
         Option::Some(x) => {clean_args.dssp_path = x.to_string();}   
-        Option::None    => {clean_args.dssp_path = DSSP_PATH.to_string();}  // defaults rewriting the whole stride or dssp folders 
+        Option::None    => {
+            if Path::new(&format!("{}", DSSP_PATH)).exists() {clean_args.dssp_path = DSSP_PATH.to_string();}
+            else {clean_args.dssp_path = "dssp".to_string();}
+        }   
     }
     match args.stride.as_deref() {
         Option::Some(x) => {clean_args.stride_path = x.to_string();}   
-        Option::None    => {clean_args.stride_path = STRIDE_PATH.to_string();}  // defaults rewriting the whole stride or dssp folders 
+        Option::None    => {
+            if Path::new(&format!("{}", STRIDE_PATH)).exists() {clean_args.stride_path = STRIDE_PATH.to_string();}
+            else {clean_args.stride_path = "stride".to_string();}
+        }   
     }
 
 

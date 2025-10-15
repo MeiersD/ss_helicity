@@ -109,8 +109,14 @@ pub(crate) mod oxidized_helpers {
                     .args(["-i", &format!("{}/snapshot_{}_edit.pdb", folder, i), "-o", &format!("dssp/snapshot_{}.dat", i)])
                     .status().expect("DSSP failed to execute on version < 3 syntax");
             } else { // Command for newer versions (workstation?)
+                // delet the second-to-last character in each line with sed
+                Command::new("sed")
+                    .args(&["-i", "s/ \\(.\\)$/\\1/", &format!("{}/snapshot_{}_edit.pdb", folder, i)])
+                    .status().expect("Failed to execute sed command to remove last character from each line");
                 Command::new(dssp_path)
                     .args(["--output-format", "dssp", &format!("{}/snapshot_{}_edit.pdb", folder, i), &format!("dssp/snapshot_{}.dat", i)])
+                    .stdout(std::process::Stdio::null())
+                    .stderr(std::process::Stdio::null())
                     .status().expect("DSSP failed to execute on version >= 3 syntax");
             }
         }
