@@ -97,7 +97,7 @@ fn main() {
 /*##########################################*/
 //# Dump frames (uncomment this if you want. I would reccommend just using the --dump flag, though)
     if clean_args.dump {
-        dump_frames(&clean_args.psf_path, &clean_args.dcd_path, &clean_args.mode, &clean_args.nframes, &clean_args.nres, &clean_args.edit, &protein.nterm_atoms(), &protein.cterm_atoms(), &protein.cterm_hydrogens(), &(*protein.starting_resn() as i32), &clean_args.catdcd_path, &clean_args.dssp_path, &clean_args.stride_path);
+        dump_frames(&clean_args.psf_path, &clean_args.dcd_path, &clean_args.mode, &clean_args.nframes, &clean_args.nres, &clean_args.edit, &psf.nterm_atoms(), &psf.cterm_atoms(), &psf.cterm_hydrogens(), &(*psf.starting_resn() as i32), &clean_args.catdcd_path, &clean_args.dssp_path, &clean_args.stride_path);
     }
 /*##########################################*/
     
