@@ -1,4 +1,6 @@
 use std::time::Instant;
+use std::path::Path;
+use std::process::Command;
 use clap::Parser;
 use ss_helicity::oxidized::dump_frames;
 use ss_helicity::protein::Protein;
@@ -6,7 +8,6 @@ use ss_helicity::write_results::write_results;
 use ss_helicity::paths::paths::DSSP_PATH;
 use ss_helicity::paths::paths::CATDCD_PATH;
 use ss_helicity::paths::paths::STRIDE_PATH;
-use std::path::Path;
 
 #[derive(Parser, Debug, Clone)]
 #[command(version, about, long_about = None)]
@@ -20,8 +21,8 @@ struct Args {
     dcd: String,
 
     /// Number of frames in the dcd
-    #[arg(short, long, help = "The number of frames which the script will analyze")]
-    nframes: u64,
+    #[arg(long, help = "Optional arg specifying the length to number of frames to analyze from the .dcd. Defualts to number of frames in .dcd. Panics if nframes is greater than available in dcd.")]
+    nframes: Option<u64>,
 
     /// number of residues in the peptide
     #[arg(long, help = "Optional arg specifying the residue count. Defaults to the nres in the psf")]
@@ -116,7 +117,7 @@ fn clean_args (args: &Args, nres: &u32) -> CleanArgs {
         psf_path: args.psf.to_string(),
         dcd_path: args.dcd.to_string(),
         mode: "".to_string(),
-        nframes: args.nframes,
+        nframes: 0,
         nres: 0,
         edit: false,
         dt: 0.0,
@@ -172,6 +173,19 @@ fn clean_args (args: &Args, nres: &u32) -> CleanArgs {
     check_path(&clean_args.catdcd_path);
     check_path(if clean_args.mode=="dssp" {&clean_args.dssp_path} else {&clean_args.stride_path});
 
+
+    match args.nframes {
+        Option::Some(x) => {
+            let max_frame = get_dcd_frames(&clean_args.catdcd_path, &clean_args.dcd_path);
+            if x > max_frame {panic!("You specified nframes equal to {}.\nHowever, according to catdcd, the max frames available in the dcd is {}.\nAccording to the ss_helicity documentation, nframes cannot be greater than the max. I dont make the rules, sorry.", {x}, {max_frame})}
+            clean_args.nframes = x;
+        }
+        Option::None    => {
+            clean_args.nframes = get_dcd_frames(&clean_args.catdcd_path, &clean_args.dcd_path);
+        }
+    }
+
+
     // decrease nres by 2 if we are editing. This was in the originial python script
     if !clean_args.edit {
         clean_args.nres -= 2;
@@ -195,4 +209,17 @@ fn check_path(path: &String){
             panic!("'{}' not found in $PATH: ", path);
         }
     }
+}
+
+fn get_dcd_frames(catdcd_path: &String, dcd_path: &String) -> u64 {
+    let output = Command::new(catdcd_path)
+        .arg(dcd_path).output().expect("failed to get frames from dcd with catdcd.");
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let lines: Vec<&str> = stdout.lines().collect();
+    for line in lines {
+        if line.split_whitespace().next().unwrap() == "Total" {
+            return line.split_whitespace().nth(2).unwrap().parse::<u64>().unwrap();
+        }
+    }
+    0
 }
