@@ -77,6 +77,9 @@ pub fn write_results(mode: &String, nframes: &u64, nres: &u32, dt: &f32, edit: &
     for i in 1..(*nres+1) {
         per_res_write(&i, &mut per_res_writers, &nframes, &map, &is_dssp); // write results for per_res
     }
+
+    // create an empty row in perres
+    write_ghost_atom(&nres, &is_dssp, &mut per_res_writers);
 }
 
 // write new lines to the timeseries results after each frame
@@ -193,3 +196,25 @@ fn per_res_write(resn: &u32, per_res_writers: &mut Vec<File>, nframes: &u64, map
 }
 
 
+fn write_ghost_atom(nres: &u32, is_dssp: &bool, per_res_writers: &mut Vec<File>) {
+    let ghost_idx = nres+1;
+    if *is_dssp {
+        writeln!(per_res_writers.get(0).unwrap(), "{} {:.4}", ghost_idx, 0).unwrap();
+        writeln!(per_res_writers.get(1).unwrap(), "{} {:.4}", ghost_idx, 0).unwrap();
+        writeln!(per_res_writers.get(2).unwrap(), "{} {:.4}", ghost_idx, 0).unwrap();
+        writeln!(per_res_writers.get(3).unwrap(), "{} {:.4}", ghost_idx, 0).unwrap();
+        writeln!(per_res_writers.get(4).unwrap(), "{} {:.4}", ghost_idx, 0).unwrap();
+        writeln!(per_res_writers.get(5).unwrap(), "{} {:.4}", ghost_idx, 0).unwrap();
+        writeln!(per_res_writers.get(6).unwrap(), "{} {:.4}", ghost_idx, 0).unwrap();
+    } else {
+        writeln!(per_res_writers.get(0).unwrap(), "{} {:.4}", ghost_idx, 0).unwrap();
+        writeln!(per_res_writers.get(1).unwrap(), "{} {:.4}", ghost_idx, 0).unwrap();
+        writeln!(per_res_writers.get(2).unwrap(), "{} {:.4}", ghost_idx, 0).unwrap();
+        writeln!(per_res_writers.get(3).unwrap(), "{} {:.4}", ghost_idx, 0).unwrap();
+        writeln!(per_res_writers.get(4).unwrap(), "{} {:.4}", ghost_idx, 0).unwrap();
+        writeln!(per_res_writers.get(5).unwrap(), "{} {:.4}", ghost_idx, 0).unwrap();
+        writeln!(per_res_writers.get(6).unwrap(), "{} {:.4}", ghost_idx, 0).unwrap();
+        writeln!(per_res_writers.get(7).unwrap(), "{} {:.4}", ghost_idx, 0).unwrap();
+        writeln!(per_res_writers.get(8).unwrap(), "{} {:.4}", ghost_idx, 0).unwrap();
+    }
+}
