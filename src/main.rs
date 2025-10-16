@@ -116,15 +116,15 @@ fn clean_args (args: &Args, nres: &u32) -> CleanArgs {
     let mut clean_args = CleanArgs {
         psf_path: args.psf.to_string(),
         dcd_path: args.dcd.to_string(),
-        mode: "".to_string(),
+        mode: String::from(""),
         nframes: 0,
         nres: 0,
         edit: false,
         dt: 0.0,
         dump: true,
-        catdcd_path: "".to_string(),
-        dssp_path: "".to_string(),
-        stride_path: "".to_string(),
+        catdcd_path: String::from(""),
+        dssp_path: String::from(""),
+        stride_path: String::from(""),
     };
 
     // Unwrap optional args
@@ -136,7 +136,7 @@ fn clean_args (args: &Args, nres: &u32) -> CleanArgs {
                 panic!("Error: mode must be either 'dssp' or 'stride'");
             }
         }
-        Option::None    => {clean_args.mode = "dssp".to_string();}
+        Option::None    => {clean_args.mode = String::from("dssp");}
     }
     match args.nres {
         Option::Some(x) => {clean_args.nres = x;}    // sets nres to what the user specifies
@@ -155,24 +155,24 @@ fn clean_args (args: &Args, nres: &u32) -> CleanArgs {
         Option::None    => {clean_args.dump = true;}  // defaults rewriting the whole stride or dssp folders 
     }
     match args.catdcd.as_deref() {
-        Option::Some(x) => {clean_args.catdcd_path = x.to_string();}   
+        Option::Some(x) => {clean_args.catdcd_path = String::from(x);}   
         Option::None    => {
-            if Path::new(&format!("{}", CATDCD_PATH)).exists() {clean_args.catdcd_path = CATDCD_PATH.to_string();}
-            else {clean_args.catdcd_path = "catdcd".to_string();}
+            if Path::new(&format!("{}", CATDCD_PATH)).exists() {clean_args.catdcd_path = String::from(CATDCD_PATH);}
+            else {clean_args.catdcd_path = String::from("catdcd");}
         }   
     }
     match args.dssp.as_deref() {
-        Option::Some(x) => {clean_args.dssp_path = x.to_string();}   
+        Option::Some(x) => {clean_args.dssp_path = String::from(x);}   
         Option::None    => {
-            if Path::new(&format!("{}", DSSP_PATH)).exists() {clean_args.dssp_path = DSSP_PATH.to_string();}
-            else {clean_args.dssp_path = "dssp".to_string();}
+            if Path::new(&format!("{}", DSSP_PATH)).exists() {clean_args.dssp_path = String::from(DSSP_PATH);}
+            else {clean_args.dssp_path = String::from("dssp");}
         }   
     }
     match args.stride.as_deref() {
-        Option::Some(x) => {clean_args.stride_path = x.to_string();}   
+        Option::Some(x) => {clean_args.stride_path = String::from(x);}   
         Option::None    => {
-            if Path::new(&format!("{}", STRIDE_PATH)).exists() {clean_args.stride_path = STRIDE_PATH.to_string();}
-            else {clean_args.stride_path = "stride".to_string();}
+            if Path::new(&format!("{}", STRIDE_PATH)).exists() {clean_args.stride_path = String::from(STRIDE_PATH);}
+            else {clean_args.stride_path = String::from("stride");}
         }   
     }
 
