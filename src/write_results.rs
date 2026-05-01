@@ -82,8 +82,10 @@ pub fn write_results(mode: &String, nframes: &u64, nres: &u32, dt: &f32, edit: &
     // you can comment this in if you want but it really only is useful for graphing on xmgrace
     // xmgrace has a weird spacing thing where it likes an empty column at the end of the data file
     // so i added this function to add one automatically, but its unintuitive and annoying for
-    // everyone else so im commenting it out. I could add a flag for it later if needbe.
-    // write_ghost_atom(&nres, &is_dssp, &mut per_res_writers);
+    // everyone else so im commenting it out. I could add a flag for it later if needbe. Only adds
+    // an empty row to per_res, timeseries has like 100000 datapoints and isnt a bar chart so no
+    // need there
+    // write_ghost_row(&nres, &is_dssp, &mut per_res_writers);
 }
 
 // write new lines to the timeseries results after each frame
@@ -199,8 +201,9 @@ fn per_res_write(resn: &u32, per_res_writers: &mut Vec<File>, nframes: &u64, map
     }
 }
 
-
-fn write_ghost_atom(nres: &u32, is_dssp: &bool, per_res_writers: &mut Vec<File>) {
+// adds a dummy row for each residue.
+#[allow(dead_code)]
+fn write_ghost_row(nres: &u32, is_dssp: &bool, per_res_writers: &mut Vec<File>) {
     let ghost_idx = nres+1;
     if *is_dssp {
         writeln!(per_res_writers.get(0).unwrap(), "{} {:.4}", ghost_idx, 0).unwrap();
