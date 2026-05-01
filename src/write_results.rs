@@ -79,7 +79,11 @@ pub fn write_results(mode: &String, nframes: &u64, nres: &u32, dt: &f32, edit: &
     }
 
     // create an empty row in perres
-    write_ghost_atom(&nres, &is_dssp, &mut per_res_writers);
+    // you can comment this in if you want but it really only is useful for graphing on xmgrace
+    // xmgrace has a weird spacing thing where it likes an empty column at the end of the data file
+    // so i added this function to add one automatically, but its unintuitive and annoying for
+    // everyone else so im commenting it out. I could add a flag for it later if needbe.
+    // write_ghost_atom(&nres, &is_dssp, &mut per_res_writers);
 }
 
 // write new lines to the timeseries results after each frame
