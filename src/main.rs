@@ -41,7 +41,7 @@ struct Args {
     dt: Option<f32>,
 
     /// Optional dump
-    #[arg(long, help = "Optional arg: Pass y(es) to run dump_frames. Defaults to 'y'")]
+    #[arg(long, help = "Optional arg: Pass y(es) to run dump_frames(). dump_frames is the main workhorse of ss_helicity. It's job is to run catdcd on every frame and modify each snapshot (if edit flag). The only time this should be 'n' is if you want to rewrite the results files for some reason. Defaults to 'y'")]
     dump: Option<String>,
 
     /// Optional CATDCD PATH
