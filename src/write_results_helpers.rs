@@ -23,6 +23,7 @@
 pub(crate) mod write_helpers {
     use crate::pdb_edit_helpers::oxidized_consts;
     use std::collections::HashMap;
+    use std::fs;
     use std::fs::File;
     use std::io::{BufReader, BufRead};
 
@@ -93,5 +94,12 @@ pub(crate) mod write_helpers {
                     .insert((j + 1 + resn_offset) as u32, temp_count);
             }
         }
+    }
+
+    pub(crate) fn remove_ss_data(is_dssp: &bool) {
+        let mode = if *is_dssp {"dssp"} else {"stride"};
+        let path_to_remove = &format!("{}", mode);
+        // This performs the equivalent of 'rm -r'
+        fs::remove_dir_all(path_to_remove).expect(&format!("I had trouble removing the secondary structure data files in your {} folder", mode));
     }
 }

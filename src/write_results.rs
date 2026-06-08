@@ -86,6 +86,9 @@ pub fn write_results(mode: &String, nframes: &u64, nres: &u32, dt: &f32, edit: &
     // an empty row to per_res, timeseries has like 100000 datapoints and isnt a bar chart so no
     // need there
     // write_ghost_row(&nres, &is_dssp, &mut per_res_writers);
+    
+    // Finally, we will delete either the stride or dssp directory depending upon is_dssp
+    write_helpers::remove_ss_data(&is_dssp);
 }
 
 // write new lines to the timeseries results after each frame
