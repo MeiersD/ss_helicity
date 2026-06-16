@@ -45,15 +45,15 @@ pub(crate) mod oxidized_helpers {
 
         if *edit {
             //if Path::new("./edited").exists() { fs::remove_dir_all("./edited").expect("failed to remove ./edited"); }
-            if !Path::new("./edited").exists() {fs::create_dir_all("edited").expect("could not create frames dir");}
+            if !Path::new("./edited").exists() {fs::create_dir_all("edited").expect("could not create edited dir");}
         }
         if mode == "dssp" {
             //if Path::new("./dssp").exists() { fs::remove_dir_all("./dssp").expect("failed to remove ./dssp"); }   
-            if !Path::new("./dssp").exists(){fs::create_dir_all("dssp").expect("could not create frames dir");}
+            if !Path::new("./dssp").exists(){fs::create_dir_all("dssp").expect("could not create dssp dir");}
         } 
         if mode == "stride" {
             //if Path::new("./stride").exists() { fs::remove_dir_all("./stride").expect("failed to remove ./stride"); }
-            if !Path::new("./stride").exists(){fs::create_dir_all("stride").expect("could not create frames dir");}
+            if !Path::new("./stride").exists(){fs::create_dir_all("stride").expect("could not create stride dir");}
         }
         //if Path::new("./frames").exists() { fs::remove_dir_all("./frames").expect("failed to remove ./frames"); }
         if !Path::new("./frames").exists(){fs::create_dir_all("frames").expect("could not create frames dir");}
@@ -88,8 +88,12 @@ pub(crate) mod oxidized_helpers {
     // This is slightly more complicated than stride because different versions of dssp have
     // different commandline args
     pub fn run_dssp(dssp_path: &String, edit: &bool, i: u64) {
-            let folder = if *edit {"edited".to_string()} else {"frames".to_string()};
-            if !Path::new(&format!("dssp/snapshot_{}.dat", i)).exists() {
+        let input : &str = if *edit {
+            &format!("edited/snapshot_{}_edit.pdb", i)
+        } else {
+            &format!("frames/snapshot_{}.pdb", i)
+        };
+        if !Path::new(&format!("dssp/snapshot_{}.dat", i)).exists() {
             // get the version of dssp. the command is different depending on the version. Sigh...
             //
             // Get DSSP version
@@ -106,28 +110,34 @@ pub(crate) mod oxidized_helpers {
                                      // idea if version 3.x.x uses the same syntax as 2.x.x or
                                      // 4.x.x, I could not find any info about it online
                 Command::new(dssp_path)
-                    .args(["-i", &format!("{}/snapshot_{}_edit.pdb", folder, i), "-o", &format!("dssp/snapshot_{}.dat", i)])
+                    .args(["-i", &input, "-o", &format!("dssp/snapshot_{}.dat", i)])
                     .status().expect("DSSP failed to execute on version < 3 syntax");
             } else { // Command for newer versions (workstation?)
                 // delet the second-to-last character in each line with sed
                 Command::new("sed")
-                    .args(&["-i", "s/ \\(.\\)$/\\1/", &format!("{}/snapshot_{}_edit.pdb", folder, i)])
+                    .args(&["-i", "s/ \\(.\\)$/\\1/", input])
                     .status().expect("Failed to execute sed command to remove last character from each line");
                 Command::new(dssp_path)
-                    .args(["--output-format", "dssp", &format!("{}/snapshot_{}_edit.pdb", folder, i), &format!("dssp/snapshot_{}.dat", i)])
+                    .args(["--output-format", "dssp", input, &format!("dssp/snapshot_{}.dat", i)])
                     .stdout(std::process::Stdio::null())
                     .stderr(std::process::Stdio::null())
                     .status().expect("DSSP failed to execute on version >= 3 syntax");
             }
+        }
+        if !Path::new(&format!("dssp/snapshot_{}.dat", i)).exists() {
+            panic!("DSSP failed do make a new file titled: \"dssp/snapshot_{}.dat\"", i);
         }
     }
 
     // Skips if there is already a snapshot, otherwise runs stride on edited or frames depending on
     // if the user wants to add capping residues
     pub fn run_stride(stride_path: &String, edit: &bool, i: u64) {
-        let folder = if *edit {"edited".to_string()} else {"frames".to_string()};
+        let input : &str = if *edit {
+            &format!("edited/snapshot_{}_edit.pdb", i)
+        } else {
+            &format!("frames/snapshot_{}.pdb", i)
+        };
         if !Path::new(&format!("stride/snapshot_{}.dat", i)).exists() {
-            let input: String = format!("{}/snapshot_{}_edit.pdb", folder, i);
             let output = format!("stride/snapshot_{}.dat", i);
             let file = File::create(&output).expect("failed to create output");
             let status = Command::new(stride_path)
@@ -136,6 +146,9 @@ pub(crate) mod oxidized_helpers {
                 .stdout(Stdio::from(file))
                 .status().expect("command failed");
             assert!(status.success());
+        }
+        if !Path::new(&format!("stride/snapshot_{}.dat", i)).exists() {
+            panic!("STRIDE failed do make a new file titled: \"stride/snapshot_{}.dat\"", i);
         }
     }
 
@@ -146,6 +159,13 @@ pub(crate) mod oxidized_helpers {
         }
         if Path::new(&format!("edited/snapshot_{}_edit.pdb", i)).exists() {
             fs::remove_file(&format!("edited/snapshot_{}_edit.pdb", i)).expect("Failed to remove file");
+        }
+    }
+
+    pub fn rm_empty_dirs(edit: &bool) {
+        fs::remove_dir_all("frames").expect(&format!("I had trouble removing the frames folder"));
+        if *edit {
+            fs::remove_dir_all("edited").expect(&format!("I had trouble removing the edited folder"));
         }
     }
 

@@ -40,6 +40,8 @@ pub fn dump_frames(psf_path: &String, dcd_path: &String, mode: &String, nframes:
         oxidized_helpers::rm_curr_snapshots(i);
         
     }
+    // remove the edited and frames directory
+    oxidized_helpers::rm_empty_dirs(edit);
 }
 
 

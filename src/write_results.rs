@@ -24,11 +24,11 @@ pub(crate) mod output_letters {
     pub(crate) const DSSP_NUM_WRITER_NAMES : usize = 7;
     pub(crate) const DSSP_TIMESERIES_NAMES : [&str; DSSP_NUM_WRITER_NAMES] = ["B", "E", "B_total", "H", "G", "I", "total"];
     pub(crate) const DSSP_PER_RES_NAMES : [&str; DSSP_NUM_WRITER_NAMES] = ["B", "E", "beta", "H", "G", "I", "helix"];
-    pub(crate) const DSSP_TIMESERIES_HEADERS : [&str; DSSP_NUM_WRITER_NAMES] = ["BRIDGE", "STRAND", "ALLBETA", "HELIX", "310HELIX", "PIHELIX", "ALLHELIX"];
+    pub(crate) const DSSP_HEADERS : [&str; DSSP_NUM_WRITER_NAMES] = ["bridge", "strand", "all_beta", "alpha_helix", "310_helix", "pi_helix", "all_helix"];
     pub(crate) const STRIDE_NUM_WRITER_NAMES : usize = 9;
     pub(crate) const STRIDE_TIMESERIES_NAMES : [&str; STRIDE_NUM_WRITER_NAMES] = ["B", "E", "B_total", "H", "G", "I", "total", "T", "C"];
     pub(crate) const STRIDE_PER_RES_NAMES : [&str; STRIDE_NUM_WRITER_NAMES] = ["B", "E", "beta", "H", "G", "I", "helix", "T", "C"];
-    pub(crate) const STRIDE_TIMESERIES_HEADERS : [&str; STRIDE_NUM_WRITER_NAMES] = ["BRIDGE", "STRAND", "ALLBETA", "HELIX", "310HELIX", "PIHELIX", "ALLHELIX", "TURN", "COIL"];
+    pub(crate) const STRIDE_HEADERS : [&str; STRIDE_NUM_WRITER_NAMES] = ["bridge", "strand", "all_beta", "alpha_helix", "310_helix", "pi_helix", "all_helix", "turn", "coil"];
 }
 
 // once all of the frames are available, this writes the results/ folder
@@ -39,18 +39,21 @@ pub fn write_results(mode: &String, nframes: &u64, nres: &u32, dt: &f32, edit: &
     let is_dssp = if mode == "dssp" {true} else {false}; // ironically, this is an inline if statmnt
 
     // make a new results folder if non exists. if one does exist, then it will be overwritten
-    if !Path::new("./results").exists() {fs::create_dir_all("results").expect("could not create frames dir")}
+    if !Path::new("./results_ss_helicity").exists() {fs::create_dir_all("results_ss_helicity").expect("could not create frames dir")}
 
     // set up the writers shared by both dssp and stride. Writers are how rust is able to modify
     // files, I have two vectors of writers created, one for timeseries and one for per_res results
     let mut timeseries_writers : Vec<File> = Vec::new();
     let mut per_res_writers : Vec<File> = Vec::new();
     for (i, letter) in if is_dssp {output_letters::DSSP_TIMESERIES_NAMES.iter().enumerate()} else {output_letters::STRIDE_TIMESERIES_NAMES.iter().enumerate()} { //The fact that this is legal syntax is insane
-        timeseries_writers.push(File::create(&format!("results/{}_timeseries_{}.dat", mode, letter)).unwrap());
-        writeln!(timeseries_writers.last().unwrap(), "# TIME         {}", if is_dssp {output_letters::DSSP_TIMESERIES_HEADERS[i]} else {output_letters::STRIDE_TIMESERIES_HEADERS[i]}).unwrap();
+        timeseries_writers.push(File::create(&format!("results_ss_helicity/{}_timeseries_{}.csv", mode, letter)).unwrap());
+        // header:
+        writeln!(timeseries_writers.last().unwrap(), "time_ps,{}", if is_dssp {output_letters::DSSP_HEADERS[i]} else {output_letters::STRIDE_HEADERS[i]}).unwrap();
     }
-    for letter in if is_dssp {&output_letters::DSSP_PER_RES_NAMES[..]} else {&output_letters::STRIDE_PER_RES_NAMES[..]} { // required slice coersion due to difference in size
-        per_res_writers.push(File::create(&format!("results/per_res_{}_{}.dat", letter, mode)).unwrap());
+    for (i, letter) in if is_dssp {output_letters::DSSP_PER_RES_NAMES.iter().enumerate()} else {output_letters::STRIDE_PER_RES_NAMES.iter().enumerate()} { // required slice coersion due to difference in size
+        per_res_writers.push(File::create(&format!("results_ss_helicity/per_res_{}_{}.csv", letter, mode)).unwrap());
+        // header:
+        writeln!(per_res_writers.last().unwrap(), "residue,{}", if is_dssp {output_letters::DSSP_HEADERS[i]} else {output_letters::STRIDE_HEADERS[i]}).unwrap();
     }
     
     // assemble the hashmap holding per_res data
@@ -95,38 +98,38 @@ pub fn write_results(mode: &String, nframes: &u64, nres: &u32, dt: &f32, edit: &
 fn timeseries_write(ss_count: Vec<u64>, frame: &u64, timeseries_writers: &mut Vec<File>, dt: &f32, nres: &u32, is_dssp: &bool) {
     // use higher precision formatting to avoid surprising rounding
     if *is_dssp { // FOR DSSP WRITING
-        writeln!(timeseries_writers.get(0).unwrap(), "{:>10.4}       {:.4}", (*frame as f32)*dt,
+        writeln!(timeseries_writers.get(0).unwrap(), "{:>10.4},      {:.4}", (*frame as f32)*dt,
             (ss_count[0] as f32)*(100.0/(*nres as f32))).expect("failed to write B");
-        writeln!(timeseries_writers.get(1).unwrap(), "{:>10.4}       {:.4}", (*frame as f32)*dt,
+        writeln!(timeseries_writers.get(1).unwrap(), "{:>10.4},      {:.4}", (*frame as f32)*dt,
             (ss_count[1] as f32)*(100.0/(*nres as f32))).expect("failed to write E");
-        writeln!(timeseries_writers.get(2).unwrap(), "{:>10.4}       {:.4}", (*frame as f32)*dt,
+        writeln!(timeseries_writers.get(2).unwrap(), "{:>10.4},      {:.4}", (*frame as f32)*dt,
             ((ss_count[0] + ss_count[1]) as f32)*(100.0/(*nres as f32))).expect("failed to write B total");
-        writeln!(timeseries_writers.get(3).unwrap(), "{:>10.4}       {:.4}", (*frame as f32)*dt,
+        writeln!(timeseries_writers.get(3).unwrap(), "{:>10.4},      {:.4}", (*frame as f32)*dt,
             (ss_count[2] as f32)*(100.0/(*nres as f32))).expect("failed to write H");
-        writeln!(timeseries_writers.get(4).unwrap(), "{:>10.4}       {:.4}", (*frame as f32)*dt,
+        writeln!(timeseries_writers.get(4).unwrap(), "{:>10.4},      {:.4}", (*frame as f32)*dt,
             (ss_count[3] as f32)*(100.0/(*nres as f32))).expect("failed to write G");
-        writeln!(timeseries_writers.get(5).unwrap(), "{:>10.4}       {:.4}", (*frame as f32)*dt,
+        writeln!(timeseries_writers.get(5).unwrap(), "{:>10.4},      {:.4}", (*frame as f32)*dt,
             (ss_count[4] as f32)*(100.0/(*nres as f32))).expect("failed to write I");
-        writeln!(timeseries_writers.get(6).unwrap(), "{:>10.4}       {:.4}", (*frame as f32)*dt,
+        writeln!(timeseries_writers.get(6).unwrap(), "{:>10.4},      {:.4}", (*frame as f32)*dt,
             ((ss_count[2] + ss_count[3] + ss_count[4]) as f32)*(100.0/(*nres as f32))).expect("failed to write total");
     } else { // FOR STRIDE WRITING
-        writeln!(timeseries_writers.get(0).unwrap(), "{:>10.4}       {:.4}", (*frame as f32)*dt,
+        writeln!(timeseries_writers.get(0).unwrap(), "{:>10.4},      {:.4}", (*frame as f32)*dt,
             (ss_count[0] as f32)*(100.0/(*nres as f32))).expect("failed to write B");
-        writeln!(timeseries_writers.get(1).unwrap(), "{:>10.4}       {:.4}", (*frame as f32)*dt,
+        writeln!(timeseries_writers.get(1).unwrap(), "{:>10.4},      {:.4}", (*frame as f32)*dt,
             (ss_count[1] as f32)*(100.0/(*nres as f32))).expect("failed to write E");
-        writeln!(timeseries_writers.get(2).unwrap(), "{:>10.4}       {:.4}", (*frame as f32)*dt,
+        writeln!(timeseries_writers.get(2).unwrap(), "{:>10.4},      {:.4}", (*frame as f32)*dt,
             ((ss_count[0] + ss_count[1]) as f32)*(100.0/(*nres as f32))).expect("failed to write B total");
-        writeln!(timeseries_writers.get(3).unwrap(), "{:>10.4}       {:.4}", (*frame as f32)*dt,
+        writeln!(timeseries_writers.get(3).unwrap(), "{:>10.4},      {:.4}", (*frame as f32)*dt,
             (ss_count[2] as f32)*(100.0/(*nres as f32))).expect("failed to write H");
-        writeln!(timeseries_writers.get(4).unwrap(), "{:>10.4}       {:.4}", (*frame as f32)*dt,
+        writeln!(timeseries_writers.get(4).unwrap(), "{:>10.4},      {:.4}", (*frame as f32)*dt,
             (ss_count[3] as f32)*(100.0/(*nres as f32))).expect("failed to write G");
-        writeln!(timeseries_writers.get(5).unwrap(), "{:>10.4}       {:.4}", (*frame as f32)*dt,
+        writeln!(timeseries_writers.get(5).unwrap(), "{:>10.4},      {:.4}", (*frame as f32)*dt,
             (ss_count[4] as f32)*(100.0/(*nres as f32))).expect("failed to write I");
-        writeln!(timeseries_writers.get(6).unwrap(), "{:>10.4}       {:.4}", (*frame as f32)*dt,
+        writeln!(timeseries_writers.get(6).unwrap(), "{:>10.4},      {:.4}", (*frame as f32)*dt,
             ((ss_count[2] + ss_count[3] + ss_count[4]) as f32)*(100.0/(*nres as f32))).expect("failed to write total");
-        writeln!(timeseries_writers.get(7).unwrap(), "{:>10.4}       {:.4}", (*frame as f32)*dt,
+        writeln!(timeseries_writers.get(7).unwrap(), "{:>10.4},      {:.4}", (*frame as f32)*dt,
             (ss_count[5] as f32)*(100.0/(*nres as f32))).expect("failed to write T");
-        writeln!(timeseries_writers.get(8).unwrap(), "{:>10.4}       {:.4}", (*frame as f32)*dt,
+        writeln!(timeseries_writers.get(8).unwrap(), "{:>10.4},      {:.4}", (*frame as f32)*dt,
             (ss_count[6] as f32)*(100.0/(*nres as f32))).expect("failed to write C");
     }
     
@@ -175,13 +178,13 @@ fn per_res_write(resn: &u32, per_res_writers: &mut Vec<File>, nframes: &u64, map
         let g_count = counts.get(3).copied().unwrap_or(0) as f64;
         let i_count = counts.get(4).copied().unwrap_or(0) as f64;
 
-        writeln!(per_res_writers.get(0).unwrap(), "{} {:.4}", resn, b_count*(100.0/nframes_f)).expect("failed to write per res B");
-        writeln!(per_res_writers.get(1).unwrap(), "{} {:.4}", resn, e_count*(100.0/nframes_f)).expect("failed to write per res E");
-        writeln!(per_res_writers.get(2).unwrap(), "{} {:.4}", resn, (b_count + e_count)*(100.0/nframes_f)).expect("failed to write per res beta");
-        writeln!(per_res_writers.get(3).unwrap(), "{} {:.4}", resn, h_count*(100.0/nframes_f)).expect("failed to write per res H");
-        writeln!(per_res_writers.get(4).unwrap(), "{} {:.4}", resn, g_count*(100.0/nframes_f)).expect("failed to write per res G");
-        writeln!(per_res_writers.get(5).unwrap(), "{} {:.4}", resn, i_count*(100.0/nframes_f)).expect("failed to write per res I");
-        writeln!(per_res_writers.get(6).unwrap(), "{} {:.4}", resn, (h_count + g_count + i_count)*(100.0/nframes_f)).expect("failed to write per res helix");
+        writeln!(per_res_writers.get(0).unwrap(), "{},{:.4}", resn, b_count*(100.0/nframes_f)).expect("failed to write per res B");
+        writeln!(per_res_writers.get(1).unwrap(), "{},{:.4}", resn, e_count*(100.0/nframes_f)).expect("failed to write per res E");
+        writeln!(per_res_writers.get(2).unwrap(), "{},{:.4}", resn, (b_count + e_count)*(100.0/nframes_f)).expect("failed to write per res beta");
+        writeln!(per_res_writers.get(3).unwrap(), "{},{:.4}", resn, h_count*(100.0/nframes_f)).expect("failed to write per res H");
+        writeln!(per_res_writers.get(4).unwrap(), "{},{:.4}", resn, g_count*(100.0/nframes_f)).expect("failed to write per res G");
+        writeln!(per_res_writers.get(5).unwrap(), "{},{:.4}", resn, i_count*(100.0/nframes_f)).expect("failed to write per res I");
+        writeln!(per_res_writers.get(6).unwrap(), "{},{:.4}", resn, (h_count + g_count + i_count)*(100.0/nframes_f)).expect("failed to write per res helix");
     } else { // FOR STRIDE WRITING
         let counts = map.get(resn).expect("failed to get SS count");
         let b_count = counts.get(0).copied().unwrap_or(0) as f64;
@@ -192,15 +195,15 @@ fn per_res_write(resn: &u32, per_res_writers: &mut Vec<File>, nframes: &u64, map
         let t_count = counts.get(5).copied().unwrap_or(0) as f64;
         let c_count = counts.get(6).copied().unwrap_or(0) as f64;
 
-        writeln!(per_res_writers.get(0).unwrap(), "{} {:.4}", resn, b_count*(100.0/nframes_f)).expect("failed to write per res B");
-        writeln!(per_res_writers.get(1).unwrap(), "{} {:.4}", resn, e_count*(100.0/nframes_f)).expect("failed to write per res E");
-        writeln!(per_res_writers.get(2).unwrap(), "{} {:.4}", resn, (b_count + e_count)*(100.0/nframes_f)).expect("failed to write per res beta");
-        writeln!(per_res_writers.get(3).unwrap(), "{} {:.4}", resn, h_count*(100.0/nframes_f)).expect("failed to write per res H");
-        writeln!(per_res_writers.get(4).unwrap(), "{} {:.4}", resn, g_count*(100.0/nframes_f)).expect("failed to write per res G");
-        writeln!(per_res_writers.get(5).unwrap(), "{} {:.4}", resn, i_count*(100.0/nframes_f)).expect("failed to write per res I");
-        writeln!(per_res_writers.get(6).unwrap(), "{} {:.4}", resn, (h_count + g_count + i_count)*(100.0/nframes_f)).expect("failed to write per res helix");
-        writeln!(per_res_writers.get(7).unwrap(), "{} {:.4}", resn, t_count*(100.0/nframes_f)).expect("failed to write per res T");
-        writeln!(per_res_writers.get(8).unwrap(), "{} {:.4}", resn, c_count*(100.0/nframes_f)).expect("failed to write per res C");
+        writeln!(per_res_writers.get(0).unwrap(), "{},{:.4}", resn, b_count*(100.0/nframes_f)).expect("failed to write per res B");
+        writeln!(per_res_writers.get(1).unwrap(), "{},{:.4}", resn, e_count*(100.0/nframes_f)).expect("failed to write per res E");
+        writeln!(per_res_writers.get(2).unwrap(), "{},{:.4}", resn, (b_count + e_count)*(100.0/nframes_f)).expect("failed to write per res beta");
+        writeln!(per_res_writers.get(3).unwrap(), "{},{:.4}", resn, h_count*(100.0/nframes_f)).expect("failed to write per res H");
+        writeln!(per_res_writers.get(4).unwrap(), "{},{:.4}", resn, g_count*(100.0/nframes_f)).expect("failed to write per res G");
+        writeln!(per_res_writers.get(5).unwrap(), "{},{:.4}", resn, i_count*(100.0/nframes_f)).expect("failed to write per res I");
+        writeln!(per_res_writers.get(6).unwrap(), "{},{:.4}", resn, (h_count + g_count + i_count)*(100.0/nframes_f)).expect("failed to write per res helix");
+        writeln!(per_res_writers.get(7).unwrap(), "{},{:.4}", resn, t_count*(100.0/nframes_f)).expect("failed to write per res T");
+        writeln!(per_res_writers.get(8).unwrap(), "{},{:.4}", resn, c_count*(100.0/nframes_f)).expect("failed to write per res C");
     }
 }
 
@@ -209,22 +212,22 @@ fn per_res_write(resn: &u32, per_res_writers: &mut Vec<File>, nframes: &u64, map
 fn write_ghost_row(nres: &u32, is_dssp: &bool, per_res_writers: &mut Vec<File>) {
     let ghost_idx = nres+1;
     if *is_dssp {
-        writeln!(per_res_writers.get(0).unwrap(), "{} {:.4}", ghost_idx, 0).unwrap();
-        writeln!(per_res_writers.get(1).unwrap(), "{} {:.4}", ghost_idx, 0).unwrap();
-        writeln!(per_res_writers.get(2).unwrap(), "{} {:.4}", ghost_idx, 0).unwrap();
-        writeln!(per_res_writers.get(3).unwrap(), "{} {:.4}", ghost_idx, 0).unwrap();
-        writeln!(per_res_writers.get(4).unwrap(), "{} {:.4}", ghost_idx, 0).unwrap();
-        writeln!(per_res_writers.get(5).unwrap(), "{} {:.4}", ghost_idx, 0).unwrap();
-        writeln!(per_res_writers.get(6).unwrap(), "{} {:.4}", ghost_idx, 0).unwrap();
+        writeln!(per_res_writers.get(0).unwrap(), "{},{:.4}", ghost_idx, 0).unwrap();
+        writeln!(per_res_writers.get(1).unwrap(), "{},{:.4}", ghost_idx, 0).unwrap();
+        writeln!(per_res_writers.get(2).unwrap(), "{},{:.4}", ghost_idx, 0).unwrap();
+        writeln!(per_res_writers.get(3).unwrap(), "{},{:.4}", ghost_idx, 0).unwrap();
+        writeln!(per_res_writers.get(4).unwrap(), "{},{:.4}", ghost_idx, 0).unwrap();
+        writeln!(per_res_writers.get(5).unwrap(), "{},{:.4}", ghost_idx, 0).unwrap();
+        writeln!(per_res_writers.get(6).unwrap(), "{},{:.4}", ghost_idx, 0).unwrap();
     } else {
-        writeln!(per_res_writers.get(0).unwrap(), "{} {:.4}", ghost_idx, 0).unwrap();
-        writeln!(per_res_writers.get(1).unwrap(), "{} {:.4}", ghost_idx, 0).unwrap();
-        writeln!(per_res_writers.get(2).unwrap(), "{} {:.4}", ghost_idx, 0).unwrap();
-        writeln!(per_res_writers.get(3).unwrap(), "{} {:.4}", ghost_idx, 0).unwrap();
-        writeln!(per_res_writers.get(4).unwrap(), "{} {:.4}", ghost_idx, 0).unwrap();
-        writeln!(per_res_writers.get(5).unwrap(), "{} {:.4}", ghost_idx, 0).unwrap();
-        writeln!(per_res_writers.get(6).unwrap(), "{} {:.4}", ghost_idx, 0).unwrap();
-        writeln!(per_res_writers.get(7).unwrap(), "{} {:.4}", ghost_idx, 0).unwrap();
-        writeln!(per_res_writers.get(8).unwrap(), "{} {:.4}", ghost_idx, 0).unwrap();
+        writeln!(per_res_writers.get(0).unwrap(), "{},{:.4}", ghost_idx, 0).unwrap();
+        writeln!(per_res_writers.get(1).unwrap(), "{},{:.4}", ghost_idx, 0).unwrap();
+        writeln!(per_res_writers.get(2).unwrap(), "{},{:.4}", ghost_idx, 0).unwrap();
+        writeln!(per_res_writers.get(3).unwrap(), "{},{:.4}", ghost_idx, 0).unwrap();
+        writeln!(per_res_writers.get(4).unwrap(), "{},{:.4}", ghost_idx, 0).unwrap();
+        writeln!(per_res_writers.get(5).unwrap(), "{},{:.4}", ghost_idx, 0).unwrap();
+        writeln!(per_res_writers.get(6).unwrap(), "{},{:.4}", ghost_idx, 0).unwrap();
+        writeln!(per_res_writers.get(7).unwrap(), "{},{:.4}", ghost_idx, 0).unwrap();
+        writeln!(per_res_writers.get(8).unwrap(), "{},{:.4}", ghost_idx, 0).unwrap();
     }
 }

@@ -102,4 +102,6 @@ pub(crate) mod write_helpers {
         // This performs the equivalent of 'rm -r'
         fs::remove_dir_all(path_to_remove).expect(&format!("I had trouble removing the secondary structure data files in your {} folder", mode));
     }
+
+    
 }
