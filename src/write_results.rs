@@ -33,7 +33,7 @@ pub(crate) mod output_letters {
 
 // once all of the frames are available, this writes the results/ folder
 // This function is the main controller for writing all types of results to all files.
-pub fn write_results(mode: &String, nframes: &u64, nres: &u32, dt: &f32, edit: &bool) {
+pub fn write_results(mode: &String, nframes: &u64, nres: &u32, dt: &f32, edit: &bool, path_prefix: &String) {
     // useful bool for inline if statments. I thought this was only possible in JS but apparently
     // rust supports it too. +1 point to rust :)
     let is_dssp = if mode == "dssp" {true} else {false}; // ironically, this is an inline if statmnt
@@ -71,7 +71,7 @@ pub fn write_results(mode: &String, nframes: &u64, nres: &u32, dt: &f32, edit: &
     // (element 1).
     println!("Compiling {} outputs...", if is_dssp {"DSSP"} else {"STRIDE"});
     for i in 1..(nframes+1) {
-        let result_tuple = write_helpers::get_ss_number(&is_dssp, &format!("{}/snapshot_{}.dat",mode, i)); 
+        let result_tuple = write_helpers::get_ss_number(&is_dssp, &format!("{}{}/snapshot_{}.dat", path_prefix, mode, i)); 
         timeseries_write(result_tuple.0, &i, &mut timeseries_writers, dt, nres, &is_dssp); // write results for timeseries
         per_res_calc(result_tuple.1, &edit, &nres, &mut map); // update dictionary for per_res
     }
@@ -91,7 +91,7 @@ pub fn write_results(mode: &String, nframes: &u64, nres: &u32, dt: &f32, edit: &
     // write_ghost_row(&nres, &is_dssp, &mut per_res_writers);
     
     // Finally, we will delete either the stride or dssp directory depending upon is_dssp
-    write_helpers::remove_ss_data(&is_dssp);
+    write_helpers::remove_ss_data(&is_dssp, &path_prefix);
 }
 
 // write new lines to the timeseries results after each frame

@@ -96,11 +96,12 @@ pub(crate) mod write_helpers {
         }
     }
 
-    pub(crate) fn remove_ss_data(is_dssp: &bool) {
+    pub(crate) fn remove_ss_data(is_dssp: &bool, path_prefix: &String) {
         let mode = if *is_dssp {"dssp"} else {"stride"};
-        let path_to_remove = &format!("{}", mode);
+        let path_to_remove = &format!("{}{}", path_prefix, mode);
         // This performs the equivalent of 'rm -r'
-        fs::remove_dir_all(path_to_remove).expect(&format!("I had trouble removing the secondary structure data files in your {} folder", mode));
+        fs::remove_dir_all(path_to_remove).expect(&format!("I had trouble removing the secondary structure data files in your {} folder", path_to_remove));
+        fs::remove_dir_all(path_prefix).expect(&format!("I had trouble removing the {} directory", path_prefix));
     }
 
     

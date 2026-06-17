@@ -3,6 +3,7 @@ use std::path::Path;
 use std::process::Command;
 use clap::Parser;
 use ss_helicity::pdb_edit::dump_frames;
+use ss_helicity::pdb_edit::get_path_prefix;
 use ss_helicity::psf::Psf;
 use ss_helicity::write_results::write_results;
 use ss_helicity::paths::paths::DSSP_PATH;
@@ -94,6 +95,7 @@ fn main() {
     // clean the arguments, and store them in a new data structure
     let clean_args : CleanArgs = clean_args(&args, psf.nres()); 
 
+    let path_prefix = get_path_prefix(); 
 /*##########################################*/
 //# Dump frames (uncomment this if you want.)
 //^ this was a comment in the original python script. I have a few thoughts on it. Obviously you
@@ -105,14 +107,14 @@ fn main() {
 //have a directory full of frames (like a directory full of 100,000 pdb files), which obviously
 //will never be relevant.
     if clean_args.dump {
-        dump_frames(&clean_args.psf_path, &clean_args.dcd_path, &clean_args.mode, &clean_args.nframes, &clean_args.nres, &clean_args.edit, &psf.nterm_atoms(), &psf.cterm_atoms(), &psf.cterm_hydrogens(), &(*psf.starting_resn() as i32), &clean_args.catdcd_path, &clean_args.dssp_path, &clean_args.stride_path);
+        dump_frames(&clean_args.psf_path, &clean_args.dcd_path, &clean_args.mode, &clean_args.nframes, &clean_args.nres, &clean_args.edit, &psf.nterm_atoms(), &psf.cterm_atoms(), &psf.cterm_hydrogens(), &(*psf.starting_resn() as i32), &clean_args.catdcd_path, &clean_args.dssp_path, &clean_args.stride_path, &path_prefix);
     }
 /*##########################################*/
     
     println!("Writing the results!");
 
     // depending on mode, writes results to ./results/
-    write_results(&clean_args.mode, &clean_args.nframes, &clean_args.nres, &clean_args.dt, &clean_args.edit);
+    write_results(&clean_args.mode, &clean_args.nframes, &clean_args.nres, &clean_args.dt, &clean_args.edit, &path_prefix);
 
 
     let elapsed = start.elapsed();
